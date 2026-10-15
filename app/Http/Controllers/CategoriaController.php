@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CategoriaRequest;
 use App\Models\Categoria;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
@@ -31,7 +30,7 @@ use OpenApi\Attributes as OA;
 )]
 class CategoriaController extends Controller
 {
-#[OA\Get(
+    #[OA\Get(
         path: '/api/v1/categorias',
         summary: 'Listar todas as categorias',
         description: 'Retorna todas as categorias, do mais recente para o mais antigo.',
@@ -40,7 +39,7 @@ class CategoriaController extends Controller
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'Categorias retornadas com sucesso, incluindo lista vazia',
+                description: 'Categorias retornadas com sucesso',
                 content: new OA\JsonContent(properties: [
                     new OA\Property(property: 'status', type: 'boolean', example: true),
                     new OA\Property(property: 'message', type: 'string', example: 'Lista com todas as categorias'),
@@ -67,7 +66,7 @@ class CategoriaController extends Controller
     )]
     public function index() :JsonResponse
     {
-        $categorias = Categoria::all();
+        $categorias = Categoria::orderByDesc('id')->get();
         if($categorias->isEmpty()){
             return response()->json([
                 'status' => false,
@@ -76,10 +75,11 @@ class CategoriaController extends Controller
         }
         return response()->json([
             'status' => true,
+            'message' => 'Lista com todas as categorias',
             'categorias' => $categorias
         ], 200);
     }
-#[OA\Post(
+    #[OA\Post(
         path: '/api/v1/categorias',
         summary: 'Criar uma nova categoria',
         description: 'Cria uma nova categoria com os dados fornecidos.',
@@ -87,7 +87,7 @@ class CategoriaController extends Controller
         tags: ['Categorias'],
         requestBody: new OA\RequestBody(
             required: true,
-            content: new OA\JsonContent(ref: '#/components/schemas/Categoria')
+            content: new OA\JsonContent(ref: '#/components/schemas/CategoriaRequest')
         ),
         responses: [
             new OA\Response(
@@ -107,6 +107,8 @@ class CategoriaController extends Controller
                     new OA\Property(property: 'message', type: 'string', example: 'Dados de entrada inválidos'),
                 ])
             ),
+            new OA\Response(response: 500, description: 'Erro ao criar categoria'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
     /**
@@ -124,20 +126,21 @@ class CategoriaController extends Controller
             'categoria' => $categoria
         ], 201);
          
-        } catch (\Exception $e) {
+        } catch (\Throwable $exception) {
             DB::rollBack();
+            report($exception);
+
             return response()->json([
                 'status' => false,
                 'message' => 'Erro ao criar categoria',
-                'error' => $e->getMessage()
-            ], 400);
+            ], 500);
         }
       
     
         
     }
 
-#[OA\Get(
+    #[OA\Get(
         path: '/api/v1/categorias/{categoria}',
         summary: 'Exibir uma categoria específica',
         description: 'Retorna os detalhes de uma categoria específica.',
@@ -170,6 +173,7 @@ class CategoriaController extends Controller
                     new OA\Property(property: 'message', type: 'string', example: 'Categoria não encontrada'),
                 ])
             ),
+            new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
     /**
@@ -177,19 +181,13 @@ class CategoriaController extends Controller
      */
     public function show(Categoria $categoria) :JsonResponse
     {
-        if(!$categoria){
-            return response()->json([
-                'status' => false,
-                'message' => 'Categoria não encontrada'
-            ], 404);
-        }
         return response()->json([
             'status' => true,
-            'message' => 'categoria encontrada',
+            'message' => 'Categoria encontrada',
             'categoria' => $categoria
         ], 200);
     }
-#[OA\Put(
+    #[OA\Put(
         path: '/api/v1/categorias/{categoria}',
         summary: 'Actualizar uma categoria',
         description: 'Atualiza os dados de uma categoria específica.',
@@ -218,21 +216,17 @@ class CategoriaController extends Controller
                     new OA\Property(property: 'categoria', ref: '#/components/schemas/Categoria'),
                 ])
             ),
-            new OA\Response(
-                response: 400,
-                description: 'Dados inválidos',
-                content: new OA\JsonContent(properties: [
-                    new OA\Property(property: 'status', type: 'boolean', example: false),
-                    new OA\Property(property: 'message', type: 'string', example: 'Dados inválidos'),
-                ])
-            ),
+            new OA\Response(response: 404, description: 'Categoria não encontrada'),
+            new OA\Response(response: 422, description: 'Dados inválidos'),
+            new OA\Response(response: 500, description: 'Erro ao actualizar categoria'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(CategoriaRequest $request, Categoria $categoria) :JsonResponse
+    public function update(CategoriaRequest $request, Categoria $categoria): JsonResponse
     {
         DB::beginTransaction();
         try {
@@ -243,17 +237,18 @@ class CategoriaController extends Controller
                 'message' => 'Categoria actualizada com sucesso',
                 'categoria' => $categoria
             ], 200);
-        } catch (\Exception $e) {
+        } catch (\Throwable $exception) {
             DB::rollBack();
+            report($exception);
+
             return response()->json([
                 'status' => false,
                 'message' => 'Erro ao actualizar categoria',
-                'error' => $e->getMessage()
-            ], 400);
+            ], 500);
         }
         
     }
-#[OA\Delete(
+    #[OA\Delete(
         path: '/api/v1/categorias/{categoria}',
         summary: 'Eliminar uma categoria',
         description: 'Elimina uma categoria específica.',
@@ -285,31 +280,28 @@ class CategoriaController extends Controller
                     new OA\Property(property: 'message', type: 'string', example: 'Categoria não encontrada'),
                 ])
             ),
+            new OA\Response(response: 500, description: 'Erro ao eliminar categoria'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Categoria $categoria) :JsonResponse
+    public function destroy(Categoria $categoria): JsonResponse
     {
-        if(!$categoria){
-            return response()->json([
-                'status' => false,
-                'message'=> 'Categoria não encontrada'
-            ], 404);
-        }
         try {
             $categoria->delete();
             return response()->json([
                 'status' => true,
                 'message' => 'Categoria eliminada com sucesso'
             ], 200);
-        } catch (\Exception $e) {
+        } catch (\Throwable $exception) {
+            report($exception);
+
             return response()->json([
                 'status' => false,
                 'message' => 'Erro ao eliminar categoria',  
-                'error' => $e->getMessage()
-            ], 400);
+            ], 500);
         }
     }
 }

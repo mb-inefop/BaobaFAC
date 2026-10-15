@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UserRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use OpenApi\Attributes as OA;
@@ -56,19 +55,13 @@ class UserController extends Controller
     )]
     public function index(): JsonResponse
     {
-        $users = User::orderBy('id', 'DESC')->get();
+        $users = User::orderByDesc('id')->get();
         if ($users->isEmpty()) {
             return response()->json([
                 'status' => true,
                 'message' => 'Nenhum utilizador foi cadastrado ainda.',
                 'users' => [],
             ], 200);
-        }
-        if (!Auth::user()) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Não autenticado'
-            ], 401);
         }
         return response()->json([
             'status' => true,
@@ -78,12 +71,12 @@ class UserController extends Controller
     }
 
     #[OA\Get(
-        path: '/api/v1/users/{id}',
+        path: '/api/v1/users/{user}',
         summary: 'Mostrar um utilizador',
         security: [['bearerAuth' => []]],
         tags: ['Utilizadores'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
             new OA\Response(
@@ -94,39 +87,30 @@ class UserController extends Controller
                     new OA\Property(property: 'user', ref: '#/components/schemas/User'),
                 ])
             ),
-            new OA\Response(response: 404,
-             description: 'Utilizador não encontrado',
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: false),
-                    new OA\Property(property: "message", type: "string", example: "Utilizador não encontrado"),
-                ])
+            new OA\Response(
+                response: 404,
+                description: 'Utilizador não encontrado',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: false),
+                        new OA\Property(property: "message", type: "string", example: "Utilizador não encontrado"),
+                    ]
+                )
             ),
-            new OA\Response(response: 401,
-             description: 'Não autenticado',
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: false),
-                    new OA\Property(property: "message", type: "string", example: "Não autenticado"),
-                ])
+            new OA\Response(
+                response: 401,
+                description: 'Não autenticado',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: false),
+                        new OA\Property(property: "message", type: "string", example: "Não autenticado"),
+                    ]
+                )
             ),
         ]
     )]
     public function show(User $user): JsonResponse
     {
-        if (!Auth::user()) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Não autenticado'
-            ], 401);
-        }
-        if (!$user) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Utilizador não encontrado',
-            ], 404);
-        }
-
         return response()->json([
             'status' => true,
             'message' => 'Utilizador encontrado',
@@ -158,7 +142,7 @@ class UserController extends Controller
         responses: [
             new OA\Response(response: 201, description: 'Utilizador criado com sucesso'),
             new OA\Response(response: 422, description: 'Dados inválidos'),
-            new OA\Response(response: 400, description: 'Utilizador não criado'),
+            new OA\Response(response: 500, description: 'Erro ao criar utilizador'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
@@ -179,22 +163,23 @@ class UserController extends Controller
             ], 201);
         } catch (\Throwable $th) {
             DB::rollBack();
+            report($th);
 
             return response()->json([
                 'status' => false,
                 'message' => 'Utilizador não cadastrado',
-            ], 400);
+            ], 500);
         }
     }
 
     #[OA\Put(
-        path: '/api/v1/users/{id}',
+        path: '/api/v1/users/{user}',
         summary: 'Editar utilizador',
         description: 'Só é necessário enviar os campos que queres alterar. A password só muda se for enviada.',
         security: [['bearerAuth' => []]],
         tags: ['Utilizadores'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         requestBody: new OA\RequestBody(
             required: true,
@@ -212,16 +197,18 @@ class UserController extends Controller
         responses: [
             new OA\Response(
                 response: 200,
-                 description: 'Utilizador editado com sucesso',
-                    content: new OA\JsonContent(
-                        properties: [
-                            new OA\Property(property: "status", type: "boolean", example: true),
-                            new OA\Property(property: "user", ref: '#/components/schemas/User'),
-                            new OA\Property(property: "message", type: "string", example: "Utilizador editado com sucesso"),
-                        ])
-                 ),
+                description: 'Utilizador editado com sucesso',
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: true),
+                        new OA\Property(property: "user", ref: '#/components/schemas/User'),
+                        new OA\Property(property: "message", type: "string", example: "Utilizador editado com sucesso"),
+                    ]
+                )
+            ),
             new OA\Response(response: 404, description: 'Utilizador não encontrado'),
             new OA\Response(response: 422, description: 'Dados inválidos'),
+            new OA\Response(response: 500, description: 'Erro ao actualizar utilizador'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
@@ -249,59 +236,58 @@ class UserController extends Controller
             ], 200);
         } catch (\Throwable $th) {
             DB::rollBack();
+            report($th);
 
             return response()->json([
                 'status' => false,
                 'message' => 'Utilizador não editado',
-            ], 400);
+            ], 500);
         }
     }
 
     #[OA\Delete(
-        path: '/api/v1/users/{id}',
+        path: '/api/v1/users/{user}',
         summary: 'Eliminar utilizador',
         security: [['bearerAuth' => []]],
         tags: ['Utilizadores'],
         parameters: [
-            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+            new OA\Parameter(name: 'user', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
         ],
         responses: [
-            new OA\Response(response: 200, 
-            description: 'Utilizador eliminado com sucesso',
+            new OA\Response(
+                response: 200,
+                description: 'Utilizador eliminado com sucesso',
                 content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: "status", type: "boolean", example: true),
                         new OA\Property(property: "message", type: "string", example: "Utilizador eliminado com sucesso"),
-                    ])
+                    ]
+                )
             ),
             new OA\Response(
                 response: 404,
-                 description: 'Utilizador não encontrado',
-                 content: new OA\JsonContent(
+                description: 'Utilizador não encontrado',
+                content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: "status", type: "boolean", example: false),
                         new OA\Property(property: "message", type: "string", example: "Utilizador não encontrado"),
-                    ])
+                    ]
+                )
             ),
             new OA\Response(
                 response: 401,
-                 description: 'Não autenticado',
-                 content: new OA\JsonContent(
+                description: 'Não autenticado',
+                content: new OA\JsonContent(
                     properties: [
                         new OA\Property(property: "status", type: "boolean", example: false),
                         new OA\Property(property: "message", type: "string", example: "Não autenticado"),
-                    ])
+                    ]
+                )
             ),
         ]
     )]
     public function destroy(User $user): JsonResponse
     {
-        if (!Auth::user()) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Não autenticado'
-            ], 401);
-        }
         $user->delete();
 
         return response()->json([

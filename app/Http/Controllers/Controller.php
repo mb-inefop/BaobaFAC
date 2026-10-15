@@ -8,8 +8,13 @@ use OpenApi\Attributes as OA;
     description:"API para o sistema de Facturamento Electronico BaobaFac"
 )]
 #[OA\Server(
-    url:"http://localhost:8000/api/V1.0",
+    url:"http://localhost:8000",
     description:"Servidor Local"
+)]
+#[OA\SecurityScheme(
+    securityScheme: 'bearerAuth',
+    type: 'http',
+    scheme: 'bearer'
 )]
 abstract class Controller
 {

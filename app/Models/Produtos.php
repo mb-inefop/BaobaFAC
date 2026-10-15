@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+#[Table('produtos')]
+#[Fillable('nome','descrição', 'marca', 'codigo_produto', 'codigo_barra', 'preço_compra','preço_venda', 'id_categoria', 'IVA','id_unidade', 'id_stock', 'min_stock', 'estado')]
+class Produtos extends Model
+{
+    //
+}

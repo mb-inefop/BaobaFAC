@@ -7,19 +7,19 @@
     },
     "servers": [
         {
-            "url": "http://localhost:8000/api/V1.0",
+            "url": "http://localhost:8000",
             "description": "Servidor Local"
         }
     ],
     "paths": {
-        "/api/v1.0/login": {
+        "/api/v1/login": {
             "post": {
                 "tags": [
                     "Autenticação"
                 ],
                 "summary": "Login de usuário",
                 "description": "Realiza o login do usuário e retorna um token de autenticação",
-                "operationId": "935a0b2848596930ea0b45f324ed01e6",
+                "operationId": "da2ca4d7a5cdec77b8b45a20373535cb",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -60,7 +60,7 @@
                                             "example": "Login realizado com sucesso"
                                         },
                                         "user": {
-                                            "type": "object"
+                                            "$ref": "#/components/schemas/User"
                                         },
                                         "token": {
                                             "type": "string",
@@ -91,17 +91,20 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
                     }
                 }
             }
         },
-        "/api/v1.0/me": {
+        "/api/v1/me": {
             "get": {
                 "tags": [
                     "Autenticação"
                 ],
                 "summary": "Dados do utilizador autenticado",
-                "operationId": "42b134206ded1f3ce4f3ae8bc7eec0f9",
+                "operationId": "ae2f8c1ae1f9c5aee99c01f5d13da30b",
                 "responses": {
                     "200": {
                         "description": "Dados do utilizador autenticado",
@@ -118,7 +121,7 @@
                                             "example": "Dados do utilizador autenticado"
                                         },
                                         "user": {
-                                            "type": "object"
+                                            "$ref": "#/components/schemas/User"
                                         }
                                     },
                                     "type": "object"
@@ -154,13 +157,13 @@
                 ]
             }
         },
-        "/api/logout": {
+        "/api/v1/logout": {
             "post": {
                 "tags": [
                     "Autenticação"
                 ],
                 "summary": "Terminar sessão",
-                "operationId": "fe8f3429cd6979b3b4517e186505f9f9",
+                "operationId": "c4eddaf1a2e990cc90e4326c0d731d41",
                 "responses": {
                     "200": {
                         "description": "Sessão terminada",
@@ -210,13 +213,13 @@
                 ]
             }
         },
-        "/api/refresh": {
+        "/api/v1/refresh": {
             "post": {
                 "tags": [
                     "Autenticação"
                 ],
                 "summary": "Renovar token",
-                "operationId": "2c27d311a2876560fcb5a754b556cdc5",
+                "operationId": "48bc0aaee4ed3ed89ef12f9065e2df85",
                 "responses": {
                     "200": {
                         "description": "Token renovado",
@@ -231,6 +234,10 @@
                                         "message": {
                                             "type": "string",
                                             "example": "Token renovado com sucesso"
+                                        },
+                                        "token": {
+                                            "type": "string",
+                                            "example": "novo_token_de_autenticacao"
                                         }
                                     },
                                     "type": "object"
@@ -276,7 +283,7 @@
                 "operationId": "97e1a0f988ccfca6a410696722979d54",
                 "responses": {
                     "200": {
-                        "description": "Categorias retornadas com sucesso, incluindo lista vazia",
+                        "description": "Categorias retornadas com sucesso",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -360,7 +367,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/Categoria"
+                                "$ref": "#/components/schemas/CategoriaRequest"
                             }
                         }
                     }
@@ -408,6 +415,12 @@
                                 }
                             }
                         }
+                    },
+                    "500": {
+                        "description": "Erro ao criar categoria"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
                     }
                 },
                 "security": [
@@ -479,6 +492,9 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
                     }
                 },
                 "security": [
@@ -539,25 +555,17 @@
                             }
                         }
                     },
-                    "400": {
-                        "description": "Dados inválidos",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": false
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Dados inválidos"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
+                    "404": {
+                        "description": "Categoria não encontrada"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao actualizar categoria"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
                     }
                 },
                 "security": [
@@ -624,6 +632,1179 @@
                                 }
                             }
                         }
+                    },
+                    "500": {
+                        "description": "Erro ao eliminar categoria"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clientes": {
+            "get": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Listar clientes",
+                "description": "Retorna todos os clientes cadastrados.",
+                "operationId": "8cb764a5bb9179fd94337e581861bdcd",
+                "responses": {
+                    "200": {
+                        "description": "Lista de clientes retornada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Lista de clientes cadastrados"
+                                        },
+                                        "clientes": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Cliente"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Não existem clientes cadastrados"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Cadastrar cliente",
+                "description": "Cria um cliente com os dados enviados.",
+                "operationId": "05514bbdbad0245251a8dcae16cbfe08",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClienteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cliente cadastrado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Cliente cadastrado com sucesso"
+                                        },
+                                        "cliente": {
+                                            "$ref": "#/components/schemas/Cliente"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao cadastrar cliente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/clientes/{cliente}": {
+            "get": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Consultar cliente",
+                "description": "Retorna os dados do cliente indicado.",
+                "operationId": "9aa987b55da467845d4644fbf130cde3",
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cliente encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Cliente encontrado"
+                                        },
+                                        "cliente": {
+                                            "$ref": "#/components/schemas/Cliente"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Cliente não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Actualizar cliente",
+                "description": "Actualiza os dados do cliente indicado.",
+                "operationId": "b5851be5d51baa99b2cd6f6eba3aba93",
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClienteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cliente actualizado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Cliente actualizado com sucesso"
+                                        },
+                                        "cliente": {
+                                            "$ref": "#/components/schemas/Cliente"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Cliente não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao actualizar cliente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Clientes"
+                ],
+                "summary": "Eliminar cliente",
+                "description": "Elimina o cliente indicado.",
+                "operationId": "41c9d47fb3bb2f8a6d3d4595516e1750",
+                "parameters": [
+                    {
+                        "name": "cliente",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cliente eliminado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Cliente eliminado com sucesso"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Cliente não encontrado"
+                    },
+                    "500": {
+                        "description": "Erro ao eliminar cliente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/produtos": {
+            "get": {
+                "tags": [
+                    "Produtos"
+                ],
+                "summary": "Listar produtos",
+                "description": "Retorna todos os produtos cadastrados.",
+                "operationId": "b86c7dcf753747f16a47f80c28431ee8",
+                "responses": {
+                    "200": {
+                        "description": "Lista de produtos retornada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Lista de produtos cadastrados"
+                                        },
+                                        "produtos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Produto"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Não existem produtos cadastrados",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": false
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Não foram encontrados cadastrados Produtos"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Produtos"
+                ],
+                "summary": "Cadastrar produto",
+                "description": "Cria um produto com os dados enviados.",
+                "operationId": "4b18ca16e84b026a5c6de25fd59897c8",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProdutoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Produto cadastrado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Produto cadastrado com sucesso"
+                                        },
+                                        "produto": {
+                                            "$ref": "#/components/schemas/Produto"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "500": {
+                        "description": "Erro ao cadastrar produto"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/produtos/{produto}": {
+            "get": {
+                "tags": [
+                    "Produtos"
+                ],
+                "summary": "Consultar produto",
+                "description": "Retorna os dados de um produto específico.",
+                "operationId": "38c26906737e079986485855e306c11f",
+                "parameters": [
+                    {
+                        "name": "produto",
+                        "in": "path",
+                        "description": "ID do produto",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Produto encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Produto encontrado"
+                                        },
+                                        "produto": {
+                                            "$ref": "#/components/schemas/Produto"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Produto não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Produtos"
+                ],
+                "summary": "Actualizar produto",
+                "description": "Actualiza os dados do produto indicado.",
+                "operationId": "54c007349c58155020ad4b5ef98e533d",
+                "parameters": [
+                    {
+                        "name": "produto",
+                        "in": "path",
+                        "description": "ID do produto",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProdutoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Produto actualizado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Produto Editado com sucesso"
+                                        },
+                                        "produto": {
+                                            "$ref": "#/components/schemas/Produto"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Produto não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao actualizar o produto"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Produtos"
+                ],
+                "summary": "Eliminar produto",
+                "description": "Elimina o produto indicado.",
+                "operationId": "edaba336210f9ea62445ca2f44364426",
+                "parameters": [
+                    {
+                        "name": "produto",
+                        "in": "path",
+                        "description": "ID do produto",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Produto eliminado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Produto eliminado com sucesso"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Produto não encontrado"
+                    },
+                    "500": {
+                        "description": "Erro ao eliminar produto"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stocks": {
+            "get": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Listar stocks",
+                "description": "Retorna todos os registos de stock, do mais recente para o mais antigo.",
+                "operationId": "d372fd51bce9199ceebd4e0f565c73d6",
+                "responses": {
+                    "200": {
+                        "description": "Lista de stocks retornada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Lista de stocks cadastrados"
+                                        },
+                                        "stocks": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Stock"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Não existem stocks cadastrados"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Cadastrar stock",
+                "description": "Cria um registo de stock com a quantidade indicada.",
+                "operationId": "841de6805d7b988d56586536b0461578",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stock cadastrado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Stock cadastrado com sucesso"
+                                        },
+                                        "stock": {
+                                            "$ref": "#/components/schemas/Stock"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao cadastrar stock"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stocks/{stock}": {
+            "get": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Consultar stock",
+                "description": "Retorna os dados do registo de stock indicado.",
+                "operationId": "66ceec6ba8ed928e38fe116c90d5bf92",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stock encontrado",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Stock encontrado"
+                                        },
+                                        "stock": {
+                                            "$ref": "#/components/schemas/Stock"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Actualizar stock",
+                "description": "Actualiza a quantidade do registo de stock indicado.",
+                "operationId": "e11fdcf091be1ebda128ac4469801af9",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stock actualizado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Stock actualizado com sucesso"
+                                        },
+                                        "stock": {
+                                            "$ref": "#/components/schemas/Stock"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao actualizar stock"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Eliminar stock",
+                "description": "Elimina o registo de stock indicado, desde que não esteja associado a um produto.",
+                "operationId": "fbb2497b7d5842ab30884c70f4faebd6",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stock eliminado com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Stock eliminado com sucesso"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "500": {
+                        "description": "Erro ao eliminar stock; pode estar associado a um produto"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/unidades-medidas": {
+            "get": {
+                "tags": [
+                    "Unidades de medida"
+                ],
+                "summary": "Listar unidades de medida",
+                "description": "Retorna todas as unidades de medida, da mais recente para a mais antiga.",
+                "operationId": "2ff7ee630fbe64a443fa4874aa6777c6",
+                "responses": {
+                    "200": {
+                        "description": "Lista de unidades de medida retornada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Lista de unidades de medida cadastradas"
+                                        },
+                                        "unidades_medida": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/UnidadeMedida"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Não existem unidades de medida cadastradas"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Unidades de medida"
+                ],
+                "summary": "Cadastrar unidade de medida",
+                "description": "Cria uma unidade de medida com nome e sigla únicos.",
+                "operationId": "04ab45f89303eb3b07a4d1f0516f583a",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UnidadeMedidaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Unidade de medida cadastrada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unidade de medida cadastrada com sucesso"
+                                        },
+                                        "unidade_medida": {
+                                            "$ref": "#/components/schemas/UnidadeMedida"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao cadastrar unidade de medida"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/unidades-medidas/{unidadeMedida}": {
+            "get": {
+                "tags": [
+                    "Unidades de medida"
+                ],
+                "summary": "Consultar unidade de medida",
+                "description": "Retorna os dados da unidade de medida indicada.",
+                "operationId": "52b51caa1c89a4c94539555484962d96",
+                "parameters": [
+                    {
+                        "name": "unidadeMedida",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Unidade de medida encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unidade de medida encontrada"
+                                        },
+                                        "unidade_medida": {
+                                            "$ref": "#/components/schemas/UnidadeMedida"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unidade de medida não encontrada"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Unidades de medida"
+                ],
+                "summary": "Actualizar unidade de medida",
+                "description": "Actualiza o nome e a sigla da unidade de medida indicada.",
+                "operationId": "f876fbf45aa78946924635b1728c8018",
+                "parameters": [
+                    {
+                        "name": "unidadeMedida",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UnidadeMedidaRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Unidade de medida actualizada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unidade de medida actualizada com sucesso"
+                                        },
+                                        "unidade_medida": {
+                                            "$ref": "#/components/schemas/UnidadeMedida"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unidade de medida não encontrada"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "500": {
+                        "description": "Erro ao actualizar unidade de medida"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Unidades de medida"
+                ],
+                "summary": "Eliminar unidade de medida",
+                "description": "Elimina a unidade de medida indicada, desde que não esteja associada a um produto.",
+                "operationId": "911ffa7606514aedc1e02f0aa751745b",
+                "parameters": [
+                    {
+                        "name": "unidadeMedida",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Unidade de medida eliminada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Unidade de medida eliminada com sucesso"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Unidade de medida não encontrada"
+                    },
+                    "500": {
+                        "description": "Erro ao eliminar unidade; pode estar associada a um produto"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
                     }
                 },
                 "security": [
@@ -761,8 +1942,8 @@
                     "422": {
                         "description": "Dados inválidos"
                     },
-                    "400": {
-                        "description": "Utilizador não criado"
+                    "500": {
+                        "description": "Erro ao criar utilizador"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -775,16 +1956,16 @@
                 ]
             }
         },
-        "/api/v1/users/{id}": {
+        "/api/v1/users/{user}": {
             "get": {
                 "tags": [
                     "Utilizadores"
                 ],
                 "summary": "Mostrar um utilizador",
-                "operationId": "daaf7a6169ee9348c3fddb07778598ff",
+                "operationId": "b5fbd828b3d60d54bc5df329c76a7387",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "user",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -865,10 +2046,10 @@
                 ],
                 "summary": "Editar utilizador",
                 "description": "Só é necessário enviar os campos que queres alterar. A password só muda se for enviada.",
-                "operationId": "59e98fba99e974815e27979dd58e2175",
+                "operationId": "ae3157efb4d508fc919d0dd75f609c84",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "user",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -944,6 +2125,9 @@
                     "422": {
                         "description": "Dados inválidos"
                     },
+                    "500": {
+                        "description": "Erro ao actualizar utilizador"
+                    },
                     "401": {
                         "description": "Não autenticado"
                     }
@@ -959,10 +2143,10 @@
                     "Utilizadores"
                 ],
                 "summary": "Eliminar utilizador",
-                "operationId": "c30c64b8b7730b65c7714c9af4a6f5fa",
+                "operationId": "a102899d74ed05385e56bcee7408453c",
                 "parameters": [
                     {
-                        "name": "id",
+                        "name": "user",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -1093,6 +2277,359 @@
                 },
                 "type": "object"
             },
+            "Cliente": {
+                "title": "Cliente",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "nome": {
+                        "type": "string",
+                        "example": "Mwango Brain"
+                    },
+                    "nif": {
+                        "type": "string",
+                        "example": "51232453442",
+                        "nullable": true
+                    },
+                    "telefone": {
+                        "type": "string",
+                        "example": "937483777",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "mwango@gmail.com",
+                        "nullable": true
+                    },
+                    "Localização": {
+                        "type": "string",
+                        "example": "Talatona",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "example": "empresa",
+                        "enum": [
+                            "particular",
+                            "empresa"
+                        ]
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "Activo"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "ClienteRequest": {
+                "required": [
+                    "nome"
+                ],
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Mwango Brain"
+                    },
+                    "nif": {
+                        "type": "string",
+                        "example": "51232453442",
+                        "nullable": true
+                    },
+                    "telefone": {
+                        "type": "string",
+                        "example": "937483777",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "mwango@gmail.com",
+                        "nullable": true
+                    },
+                    "Localização": {
+                        "type": "string",
+                        "example": "Talatona",
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "example": "empresa",
+                        "nullable": true,
+                        "enum": [
+                            "particular",
+                            "empresa"
+                        ]
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "Activo",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
+            "Produto": {
+                "title": "Produto",
+                "description": "Schema de um produto do sistema de facturação",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "nome": {
+                        "type": "string",
+                        "example": "Gasosa"
+                    },
+                    "descrição": {
+                        "type": "string",
+                        "example": "Gasosa de 350 ml"
+                    },
+                    "marca": {
+                        "type": "string",
+                        "example": "Coca-Cola",
+                        "nullable": true
+                    },
+                    "codigo_produto": {
+                        "type": "string",
+                        "example": "PROD-0001"
+                    },
+                    "codigo_barra": {
+                        "type": "string",
+                        "example": "5601234567890",
+                        "nullable": true
+                    },
+                    "preço_compra": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 150
+                    },
+                    "preço_venda": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 200
+                    },
+                    "id_categoria": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "IVA": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 14
+                    },
+                    "id_unidade": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "id_stock": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "min_stock": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 10
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "activo",
+                        "enum": [
+                            "activo",
+                            "inactivo"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-10-15T10:30:00+01:00"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-10-15T10:30:00+01:00"
+                    }
+                },
+                "type": "object"
+            },
+            "ProdutoRequest": {
+                "required": [
+                    "nome",
+                    "descrição",
+                    "codigo_produto",
+                    "preço_compra",
+                    "preço_venda",
+                    "id_categoria",
+                    "IVA",
+                    "id_unidade",
+                    "id_stock",
+                    "min_stock"
+                ],
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Gasosa"
+                    },
+                    "descrição": {
+                        "type": "string",
+                        "example": "Gasosa de 350 ml"
+                    },
+                    "marca": {
+                        "type": "string",
+                        "example": "Coca-Cola",
+                        "nullable": true
+                    },
+                    "codigo_produto": {
+                        "type": "string",
+                        "example": "PROD-0001"
+                    },
+                    "codigo_barra": {
+                        "type": "string",
+                        "example": "5601234567890",
+                        "nullable": true
+                    },
+                    "preço_compra": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 150
+                    },
+                    "preço_venda": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 200
+                    },
+                    "id_categoria": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "IVA": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 14
+                    },
+                    "id_unidade": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "id_stock": {
+                        "type": "integer",
+                        "format": "int64",
+                        "example": 1
+                    },
+                    "min_stock": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 10
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "activo",
+                        "enum": [
+                            "activo",
+                            "inactivo"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "Stock": {
+                "title": "Stock",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "quantidade": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 25.5
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "StockRequest": {
+                "required": [
+                    "quantidade"
+                ],
+                "properties": {
+                    "quantidade": {
+                        "type": "number",
+                        "format": "float",
+                        "example": 25.5,
+                        "minimum": 0
+                    }
+                },
+                "type": "object"
+            },
+            "UnidadeMedida": {
+                "title": "Unidade de medida",
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "nome": {
+                        "type": "string",
+                        "example": "Quilograma"
+                    },
+                    "sigla": {
+                        "type": "string",
+                        "example": "kg"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "UnidadeMedidaRequest": {
+                "required": [
+                    "nome",
+                    "sigla"
+                ],
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Quilograma",
+                        "maxLength": 255
+                    },
+                    "sigla": {
+                        "type": "string",
+                        "example": "kg",
+                        "maxLength": 10
+                    }
+                },
+                "type": "object"
+            },
             "User": {
                 "properties": {
                     "id": {
@@ -1141,6 +2678,12 @@
                 },
                 "type": "object"
             }
+        },
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer"
+            }
         }
     },
     "tags": [
@@ -1151,6 +2694,22 @@
         {
             "name": "Categorias",
             "description": "Categorias"
+        },
+        {
+            "name": "Clientes",
+            "description": "Clientes"
+        },
+        {
+            "name": "Produtos",
+            "description": "Produtos"
+        },
+        {
+            "name": "Stocks",
+            "description": "Stocks"
+        },
+        {
+            "name": "Unidades de medida",
+            "description": "Unidades de medida"
         },
         {
             "name": "Utilizadores",

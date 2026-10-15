@@ -3,14 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use OpenApi\Attributes as OA;   
+use OpenApi\Attributes as OA;
+
 class AuthController extends Controller
 {
     #[OA\Post(
-        path: "/api/v1.0/login",
+        path: "/api/v1/login",
         summary: "Login de usuário",
         tags: ["Autenticação"],
         description: "Realiza o login do usuário e retorna um token de autenticação",
@@ -32,7 +34,7 @@ class AuthController extends Controller
                     properties: [
                         new OA\Property(property: "status", type: "boolean", example: true),
                         new OA\Property(property: "message", type: "string", example: "Login realizado com sucesso"),
-                        new OA\Property(property: "user", type: "object"),
+                        new OA\Property(property: "user", ref: '#/components/schemas/User'),
                         new OA\Property(property: "token", type: "string", example: "token_de_autenticacao")
                     ]
                 )
@@ -46,32 +48,36 @@ class AuthController extends Controller
                         new OA\Property(property: "message", type: "string", example: "Credenciais inválidas")
                     ]
                 )
-            )
+            ),
+            new OA\Response(response: 422, description: "Dados inválidos")
         ]
-        )]
-    public function Login(LoginRequest $loginRequest) :JsonResponse
+    )]
+    public function login(LoginRequest $loginRequest): JsonResponse
     {
         $credentials = $loginRequest->only(['email', 'password']);
 
-
         if (Auth::attempt($credentials)) {
-            $user = auth::user();
+            /** @var User $user */
+            $user = Auth::user();
+            $user->forceFill(['ultimo_login' => now()])->save();
             $token = $user->createToken('auth_token')->plainTextToken;
+
             return response()->json([
                 'status' => true,
                 'message' => 'Login realizado com sucesso',
-                'user' => $user,
-                'token' => $token
+                'user' => $user->fresh(),
+                'token' => $token,
             ], 200);
-        } else {
-            return response()->json([
-                'status' => false,
-                'message' => 'Credenciais inválidas'
-            ], 401);
         }
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Credenciais inválidas',
+        ], 401);
     }
-        #[OA\Get(
-        path: "/api/v1.0/me",
+
+    #[OA\Get(
+        path: "/api/v1/me",
         summary: "Dados do utilizador autenticado",
         security: [["bearerAuth" => []]],
         tags: ["Autenticação"],
@@ -82,7 +88,7 @@ class AuthController extends Controller
                 properties: [
                     new OA\Property(property: "status", type: "boolean", example: true),
                     new OA\Property(property: "message", type: "string", example: "Dados do utilizador autenticado"),
-                    new OA\Property(property: "user", type: "object")
+                    new OA\Property(property: "user", ref: '#/components/schemas/User')
                 ])
             ),
             new OA\Response(response: 401,
@@ -95,16 +101,16 @@ class AuthController extends Controller
             )
         ]
     )]
-        
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();
-        if(!$user){
+        if (!$user) {
             return response()->json([
                 'status' => false,
-                'message' => 'Não autenticado'
+                'message' => 'Não autenticado',
             ], 401);
         }
+
         return response()->json([
             'status' => true,
             'message' => 'Dados do utilizador autenticado',
@@ -112,8 +118,8 @@ class AuthController extends Controller
         ], 200);
     }
 
-     #[OA\Post(
-        path: "/api/logout",
+    #[OA\Post(
+        path: "/api/v1/logout",
         summary: "Terminar sessão",
         security: [["bearerAuth" => []]],
         tags: ["Autenticação"],
@@ -136,22 +142,26 @@ class AuthController extends Controller
             )
         ]
     )]
-    public function logout(Request $request) :JsonResponse
+    public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
-        if(!$request->user()){
+        $user = $request->user();
+        if (!$user) {
             return response()->json([
                 'status' => false,
-                'message' => 'Não autenticado'
+                'message' => 'Não autenticado',
             ], 401);
         }
+
+        $user->currentAccessToken()?->delete();
+
         return response()->json([
             'status' => true,
-            'message' => 'Logout realizado com sucesso'
+            'message' => 'Logout realizado com sucesso',
         ], 200);
     }
+
     #[OA\Post(
-        path: "/api/refresh",
+        path: "/api/v1/refresh",
         summary: "Renovar token",
         security: [["bearerAuth" => []]],
         tags: ["Autenticação"],
@@ -161,7 +171,8 @@ class AuthController extends Controller
              content: new OA\JsonContent(
                 properties: [
                     new OA\Property(property: "status", type: "boolean", example: true),
-                    new OA\Property(property: "message", type: "string", example: "Token renovado com sucesso")
+                    new OA\Property(property: "message", type: "string", example: "Token renovado com sucesso"),
+                    new OA\Property(property: "token", type: "string", example: "novo_token_de_autenticacao")
                 ])
             ),
             new OA\Response(response: 401,
@@ -177,15 +188,20 @@ class AuthController extends Controller
     public function refresh(Request $request): JsonResponse
     {
         $user = $request->user();
-        if(!$user){
+        if (!$user) {
             return response()->json([
                 'status' => false,
-                'message' => 'Não autenticado'
+                'message' => 'Não autenticado',
             ], 401);
         }
+
+        $token = $user->createToken('auth_token')->plainTextToken;
+        $user->currentAccessToken()?->delete();
+
         return response()->json([
             'status' => true,
-            'message' => 'Token renovado com sucesso'
+            'message' => 'Token renovado com sucesso',
+            'token' => $token,
         ], 200);
     }
 }

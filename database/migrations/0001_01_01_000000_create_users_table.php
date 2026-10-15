@@ -16,10 +16,10 @@ return new class extends Migration
             $table->string('name');
             $table->string('email')->unique();
             $table->string('BI')->unique();
-            $table->string('foto')->nullable();;
-            $table->integer('pin_caixa')->nullable();;
-            $table->enum('role',['Caixa','Gerente','Admin'])->default('caixa');
-            $table->enum('estado',['Activo','Inactivo'])->default('activo');
+            $table->string('foto')->nullable();
+            $table->integer('pin_caixa')->nullable();
+            $table->enum('role', ['Caixa', 'Gerente', 'Admin'])->default('Caixa');
+            $table->enum('estado', ['Activo', 'Inactivo'])->default('Activo');
             $table->integer('telefone')->nullable();
             $table->timestamp('ultimo_login')->nullable();
             $table->timestamp('email_verified_at')->nullable();
