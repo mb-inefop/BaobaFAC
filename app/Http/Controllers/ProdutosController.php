@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProdutoRequest;
 use App\Models\Produtos;
+use App\Services\ProdutoServices;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use OpenApi\Attributes as OA;
@@ -143,6 +144,11 @@ use OpenApi\Attributes as OA;
 class ProdutosController extends Controller
 {
 
+    public function __construct(
+        private ProdutoServices $produtoServices
+    ) {
+    }
+
     #[OA\Get(
         path: '/api/v1/produtos',
         summary: 'Listar produtos',
@@ -175,16 +181,13 @@ class ProdutosController extends Controller
      */
     public function index(): JsonResponse
     {
-        $produtos = Produtos::all();
-        if ($produtos->isEmpty()) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Não foram encontrados cadastrados Produtos'
-            ], 404);
-        }
+        $produtos = $this->produtoServices->getAll();
+
         return response()->json([
             'status' => true,
-            'message' => 'Lista de produtos cadastrados',
+            'message' => $produtos->isEmpty()
+                ? 'Ainda não existem produtos cadastrados.'
+                : 'Lista de produtos cadastrados.',
             'produtos' => $produtos
         ], 200);
 
@@ -220,24 +223,14 @@ class ProdutosController extends Controller
      */
     public function store(ProdutoRequest $produtoRequest): JsonResponse
     {
-        DB::beginTransaction();
-        try {
-            $produto = Produtos::create($produtoRequest->validated());
-            DB::commit();
+       
+            $produto = $this->produtoServices->create($produtoRequest->validated());
             return response()->json([
                 'status' => true,
                 'message' => 'Produto cadastrado com sucesso',
                 'produto' => $produto
             ], 200);
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            report($th);
-
-            return response()->json([
-                'status' => false,
-                'message' => 'Erro ao cadastrar produto',
-            ], 500);
-        }
+        
     }
 
     #[OA\Get(
@@ -272,15 +265,9 @@ class ProdutosController extends Controller
     /**
      * Exibe os dados do produto indicado.
      */
-    public function show(Produtos $produto): JsonResponse
+    public function show(int $id): JsonResponse
     {
-        if (!$produto) {
-            return response()->json([
-                'status' => false,
-                'message' => 'produto não encontrado',
-            ], 404);
-        }
-
+        $produto = $this->produtoServices->findOne($id);
         return response()->json([
             'status' => true,
             'message' => 'Produto encontrado',
@@ -327,36 +314,15 @@ class ProdutosController extends Controller
     /**
      * Actualiza o produto indicado com os dados validados.
      */
-    public function update(ProdutoRequest $produtoRequest, Produtos $produto): JsonResponse
+    public function update(ProdutoRequest $ProdutoRequest, int $id): JsonResponse
     {
-        if (!$produto) {
-            return response()->json([
-                'status' => false,
-                'message' => 'produto não encontrado',
-            ], 404);
-        }
-        DB::beginTransaction();
-        try {
-            $produto->update($produtoRequest->validated());
-            DB::commit();
-            return response()->json([
-                'status' => true,
-                'message' => 'Produto Editado com sucesso',
-                'produto' => $produto
-            ], 200);
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            report($th);
-
-            return response()->json([
-            'status' => false,
-            'message' => 'Erro ao actualizar o produto',
-        ], 500);
-        }
-         
-
+        $produto = $this->produtoServices->update($id, $ProdutoRequest->validated());
+        return response()->json([
+            'status' => true,
+            'message' => 'Produto actualizado com sucesso.',
+            'produto' => $produto,
+        ], 200);
     }
-
     #[OA\Delete(
         path: '/api/v1/produtos/{produto}',
         summary: 'Eliminar produto',
@@ -389,31 +355,14 @@ class ProdutosController extends Controller
     /**
      * Elimina o produto indicado.
      */
-    public function destroy(Produtos $produto): JsonResponse
+    public function destroy(int $id): JsonResponse
     {
-        if (!$produto) {
-            return response()->json([
-                'status' => false,
-                'message' => 'produto não encontrado',
-            ], 404);
-        }
-        DB::beginTransaction();
-        try {
-            $produto->delete();
-            DB::commit();
+           $this->produtoServices->delete($id);
 
             return response()->json([
                 'status' => true,
                 'message' => 'Produto eliminado com sucesso'
             ], 200);
-        } catch (\Throwable $th) {
-            DB::rollBack();
-            report($th);
-
-            return response()->json([
-                'status' => false,
-                'message' => 'erro ao eliminar produto'
-            ], 500);
-        }
+        
     }
 }

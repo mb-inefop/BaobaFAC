@@ -7,6 +7,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\Rule;
+use App\Models\User;
 class UserRequest extends FormRequest
 {
     /**
@@ -28,7 +29,8 @@ public function rules(): array
         $required = $this->isMethod('POST') ? 'required' : 'sometimes';
 
         // Id do utilizador que está a ser editado (null ao criar)
-        $userId = $this->route('user')?->id;
+        $routeUser = $this->route('user') ?? $this->route('id');
+        $userId = $routeUser instanceof User ? $routeUser->getKey() : $routeUser;
 
         return [
             'name' => [

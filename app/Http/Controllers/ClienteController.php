@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ClienteRequest;
-use App\Models\Cliente;
+use App\Services\ClienteServices;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -41,6 +40,11 @@ use OpenApi\Attributes as OA;
 )]
 class ClienteController extends Controller
 {
+    public function __construct(
+        private ClienteServices $clienteServices
+    ) {
+    }
+
     #[OA\Get(
         path: '/api/v1/clientes',
         summary: 'Listar clientes',
@@ -63,7 +67,7 @@ class ClienteController extends Controller
     )]
     public function index(): JsonResponse
     {
-        $clientes = Cliente::orderByDesc('id')->get();
+        $clientes = $this->clienteServices->getAll();
 
         if ($clientes->isEmpty()) {
             return response()->json([
@@ -106,11 +110,8 @@ class ClienteController extends Controller
     )]
     public function store(ClienteRequest $request): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $cliente = Cliente::create($request->validated());
-            DB::commit();
+            $cliente = $this->clienteServices->create($request->validated());
 
             return response()->json([
                 'status' => true,
@@ -118,7 +119,6 @@ class ClienteController extends Controller
                 'cliente' => $cliente,
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -151,8 +151,10 @@ class ClienteController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function show(Cliente $cliente): JsonResponse
+    public function show(int $cliente): JsonResponse
     {
+        $cliente = $this->clienteServices->findOne($cliente);
+
         return response()->json([
             'status' => true,
             'message' => 'Cliente encontrado',
@@ -189,13 +191,10 @@ class ClienteController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function update(ClienteRequest $request, Cliente $cliente): JsonResponse
+    public function update(ClienteRequest $request, int $cliente): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $cliente->update($request->validated());
-            DB::commit();
+            $cliente = $this->clienteServices->update($cliente, $request->validated());
 
             return response()->json([
                 'status' => true,
@@ -203,7 +202,6 @@ class ClienteController extends Controller
                 'cliente' => $cliente->fresh(),
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -236,20 +234,16 @@ class ClienteController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function destroy(Cliente $cliente): JsonResponse
+    public function destroy(int $cliente): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $cliente->delete();
-            DB::commit();
+            $this->clienteServices->delete($cliente);
 
             return response()->json([
                 'status' => true,
                 'message' => 'Cliente eliminado com sucesso',
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([

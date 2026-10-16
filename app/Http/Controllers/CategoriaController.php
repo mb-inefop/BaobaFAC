@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CategoriaRequest;
-use App\Models\Categoria;
+use App\Services\CategoriaServices;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -30,6 +29,11 @@ use OpenApi\Attributes as OA;
 )]
 class CategoriaController extends Controller
 {
+    public function __construct(
+        private CategoriaServices $categoriaServices
+    ) {
+    }
+
     #[OA\Get(
         path: '/api/v1/categorias',
         summary: 'Listar todas as categorias',
@@ -66,7 +70,7 @@ class CategoriaController extends Controller
     )]
     public function index() :JsonResponse
     {
-        $categorias = Categoria::orderByDesc('id')->get();
+        $categorias = $this->categoriaServices->getAll();
         if($categorias->isEmpty()){
             return response()->json([
                 'status' => false,
@@ -116,10 +120,9 @@ class CategoriaController extends Controller
      */
     public function store(CategoriaRequest $categoriaRequest) :JsonResponse
     {
-        DB::beginTransaction();
         try {
-            $categoria = Categoria::create($categoriaRequest->validated());
-       DB::commit(); 
+            $categoria = $this->categoriaServices->create($categoriaRequest->validated());
+
            return response()->json([
             'status' => true,
             'message' => 'Categoria criada com sucesso',
@@ -127,7 +130,6 @@ class CategoriaController extends Controller
         ], 201);
          
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -179,8 +181,10 @@ class CategoriaController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Categoria $categoria) :JsonResponse
+    public function show(int $categoria) :JsonResponse
     {
+        $categoria = $this->categoriaServices->findOne($categoria);
+
         return response()->json([
             'status' => true,
             'message' => 'Categoria encontrada',
@@ -226,19 +230,17 @@ class CategoriaController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(CategoriaRequest $request, Categoria $categoria): JsonResponse
+    public function update(CategoriaRequest $request, int $categoria): JsonResponse
     {
-        DB::beginTransaction();
         try {
-            $categoria->update($request->validated());
-            DB::commit();
+            $categoria = $this->categoriaServices->update($categoria, $request->validated());
+
             return response()->json([
                 'status' => true,
                 'message' => 'Categoria actualizada com sucesso',
                 'categoria' => $categoria
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -287,10 +289,11 @@ class CategoriaController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Categoria $categoria): JsonResponse
+    public function destroy(int $categoria): JsonResponse
     {
         try {
-            $categoria->delete();
+            $this->categoriaServices->delete($categoria);
+
             return response()->json([
                 'status' => true,
                 'message' => 'Categoria eliminada com sucesso'

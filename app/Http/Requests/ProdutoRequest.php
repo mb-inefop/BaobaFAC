@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use Illuminate\Validation\Rule;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Models\Produtos;
 
 class ProdutoRequest extends FormRequest
 {
@@ -23,7 +24,8 @@ class ProdutoRequest extends FormRequest
      */
     public function rules(): array
     {
-        $produtoId = $this->route('produto')?->id;
+        $routeProduto = $this->route('produto') ?? $this->route('id');
+        $produtoId = $routeProduto instanceof Produtos ? $routeProduto->getKey() : $routeProduto;
         return [
             'nome' => [
                 'required',

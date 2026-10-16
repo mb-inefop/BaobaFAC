@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UnidadeMedidaRequest;
-use App\Models\UnidadeMedida;
+use App\Services\UnidadeMedidaServices;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -31,6 +30,11 @@ use OpenApi\Attributes as OA;
 )]
 class UnidadeMedidaController extends Controller
 {
+    public function __construct(
+        private UnidadeMedidaServices $unidadeMedidaServices
+    ) {
+    }
+
     #[OA\Get(
         path: '/api/v1/unidades-medidas',
         summary: 'Listar unidades de medida',
@@ -53,7 +57,7 @@ class UnidadeMedidaController extends Controller
     )]
     public function index(): JsonResponse
     {
-        $unidadesMedida = UnidadeMedida::orderByDesc('id')->get();
+        $unidadesMedida = $this->unidadeMedidaServices->getAll();
 
         if ($unidadesMedida->isEmpty()) {
             return response()->json([
@@ -96,11 +100,8 @@ class UnidadeMedidaController extends Controller
     )]
     public function store(UnidadeMedidaRequest $request): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $unidadeMedida = UnidadeMedida::create($request->validated());
-            DB::commit();
+            $unidadeMedida = $this->unidadeMedidaServices->create($request->validated());
 
             return response()->json([
                 'status' => true,
@@ -108,7 +109,6 @@ class UnidadeMedidaController extends Controller
                 'unidade_medida' => $unidadeMedida,
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -141,8 +141,10 @@ class UnidadeMedidaController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function show(UnidadeMedida $unidadeMedida): JsonResponse
+    public function show(int $unidadeMedida): JsonResponse
     {
+        $unidadeMedida = $this->unidadeMedidaServices->findOne($unidadeMedida);
+
         return response()->json([
             'status' => true,
             'message' => 'Unidade de medida encontrada',
@@ -179,13 +181,10 @@ class UnidadeMedidaController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function update(UnidadeMedidaRequest $request, UnidadeMedida $unidadeMedida): JsonResponse
+    public function update(UnidadeMedidaRequest $request, int $unidadeMedida): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $unidadeMedida->update($request->validated());
-            DB::commit();
+            $unidadeMedida = $this->unidadeMedidaServices->update($unidadeMedida, $request->validated());
 
             return response()->json([
                 'status' => true,
@@ -193,7 +192,6 @@ class UnidadeMedidaController extends Controller
                 'unidade_medida' => $unidadeMedida->fresh(),
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -226,20 +224,16 @@ class UnidadeMedidaController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function destroy(UnidadeMedida $unidadeMedida): JsonResponse
+    public function destroy(int $unidadeMedida): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $unidadeMedida->delete();
-            DB::commit();
+            $this->unidadeMedidaServices->delete($unidadeMedida);
 
             return response()->json([
                 'status' => true,
                 'message' => 'Unidade de medida eliminada com sucesso',
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([

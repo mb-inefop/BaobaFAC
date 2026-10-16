@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\UnidadeMedida;
+use App\Repositories\UnidadeMedidaRepository;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+
+class UnidadeMedidaServices
+{
+    public function __construct(
+        private UnidadeMedidaRepository $unidadeMedidaRepository
+    ) {
+    }
+
+    public function getAll(): Collection
+    {
+        return $this->unidadeMedidaRepository->getAll();
+    }
+
+    public function findOne(int $id): UnidadeMedida
+    {
+        return $this->unidadeMedidaRepository->findOne($id);
+    }
+
+    public function create(array $data): UnidadeMedida
+    {
+        return DB::transaction(fn () => $this->unidadeMedidaRepository->create($data));
+    }
+
+    public function update(int $id, array $data): UnidadeMedida
+    {
+        return DB::transaction(function () use ($id, $data): UnidadeMedida {
+            $unidadeMedida = $this->unidadeMedidaRepository->findOne($id);
+
+            return $this->unidadeMedidaRepository->update($unidadeMedida, $data);
+        });
+    }
+
+    public function delete(int $id): bool
+    {
+        return DB::transaction(function () use ($id): bool {
+            $unidadeMedida = $this->unidadeMedidaRepository->findOne($id);
+
+            return $this->unidadeMedidaRepository->delete($unidadeMedida);
+        });
+    }
+}

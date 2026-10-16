@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Cliente;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,7 +15,8 @@ class ClienteRequest extends FormRequest
 
     public function rules(): array
     {
-        $cliente = $this->route('cliente');
+        $routeCliente = $this->route('cliente') ?? $this->route('id');
+        $cliente = $routeCliente instanceof Cliente ? $routeCliente->getKey() : $routeCliente;
 
         return [
             'nome' => ['required', 'string', 'max:255'],

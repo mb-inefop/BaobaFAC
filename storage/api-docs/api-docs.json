@@ -1956,16 +1956,16 @@
                 ]
             }
         },
-        "/api/v1/users/{user}": {
+        "/api/v1/users/{id}": {
             "get": {
                 "tags": [
                     "Utilizadores"
                 ],
                 "summary": "Mostrar um utilizador",
-                "operationId": "b5fbd828b3d60d54bc5df329c76a7387",
+                "operationId": "daaf7a6169ee9348c3fddb07778598ff",
                 "parameters": [
                     {
-                        "name": "user",
+                        "name": "id",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -2012,26 +2012,6 @@
                                 }
                             }
                         }
-                    },
-                    "401": {
-                        "description": "Não autenticado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": false
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Não autenticado"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
                     }
                 },
                 "security": [
@@ -2046,10 +2026,10 @@
                 ],
                 "summary": "Editar utilizador",
                 "description": "Só é necessário enviar os campos que queres alterar. A password só muda se for enviada.",
-                "operationId": "ae3157efb4d508fc919d0dd75f609c84",
+                "operationId": "59e98fba99e974815e27979dd58e2175",
                 "parameters": [
                     {
-                        "name": "user",
+                        "name": "id",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -2143,10 +2123,10 @@
                     "Utilizadores"
                 ],
                 "summary": "Eliminar utilizador",
-                "operationId": "a102899d74ed05385e56bcee7408453c",
+                "operationId": "c30c64b8b7730b65c7714c9af4a6f5fa",
                 "parameters": [
                     {
-                        "name": "user",
+                        "name": "id",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -2188,26 +2168,6 @@
                                         "message": {
                                             "type": "string",
                                             "example": "Utilizador não encontrado"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "401": {
-                        "description": "Não autenticado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": false
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Não autenticado"
                                         }
                                     },
                                     "type": "object"

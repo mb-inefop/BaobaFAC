@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StockRequest;
-use App\Models\Stock;
+use App\Services\StockServices;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\DB;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -29,6 +28,11 @@ use OpenApi\Attributes as OA;
 )]
 class StockController extends Controller
 {
+    public function __construct(
+        private StockServices $stockServices
+    ) {
+    }
+
     #[OA\Get(
         path: '/api/v1/stocks',
         summary: 'Listar stocks',
@@ -51,7 +55,7 @@ class StockController extends Controller
     )]
     public function index(): JsonResponse
     {
-        $stocks = Stock::orderByDesc('id')->get();
+        $stocks = $this->stockServices->getAll();
 
         if ($stocks->isEmpty()) {
             return response()->json([
@@ -94,11 +98,8 @@ class StockController extends Controller
     )]
     public function store(StockRequest $request): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $stock = Stock::create($request->validated());
-            DB::commit();
+            $stock = $this->stockServices->create($request->validated());
 
             return response()->json([
                 'status' => true,
@@ -106,7 +107,6 @@ class StockController extends Controller
                 'stock' => $stock,
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -139,8 +139,10 @@ class StockController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function show(Stock $stock): JsonResponse
+    public function show(int $stock): JsonResponse
     {
+        $stock = $this->stockServices->findOne($stock);
+
         return response()->json([
             'status' => true,
             'message' => 'Stock encontrado',
@@ -177,13 +179,10 @@ class StockController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function update(StockRequest $request, Stock $stock): JsonResponse
+    public function update(StockRequest $request, int $stock): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $stock->update($request->validated());
-            DB::commit();
+            $stock = $this->stockServices->update($stock, $request->validated());
 
             return response()->json([
                 'status' => true,
@@ -191,7 +190,6 @@ class StockController extends Controller
                 'stock' => $stock->fresh(),
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
@@ -224,20 +222,16 @@ class StockController extends Controller
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function destroy(Stock $stock): JsonResponse
+    public function destroy(int $stock): JsonResponse
     {
-        DB::beginTransaction();
-
         try {
-            $stock->delete();
-            DB::commit();
+            $this->stockServices->delete($stock);
 
             return response()->json([
                 'status' => true,
                 'message' => 'Stock eliminado com sucesso',
             ], 200);
         } catch (\Throwable $exception) {
-            DB::rollBack();
             report($exception);
 
             return response()->json([
