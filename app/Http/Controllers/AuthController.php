@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Laravel\Sanctum\PersonalAccessToken;
 use OpenApi\Attributes as OA;
 
 class AuthController extends Controller
@@ -152,7 +153,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-        $user->currentAccessToken()?->delete();
+        $this->deleteCurrentAccessToken($request, $user);
 
         return response()->json([
             'status' => true,
@@ -196,12 +197,32 @@ class AuthController extends Controller
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;
-        $user->currentAccessToken()?->delete();
+        $this->deleteCurrentAccessToken($request, $user);
 
         return response()->json([
             'status' => true,
             'message' => 'Token renovado com sucesso',
             'token' => $token,
         ], 200);
+    }
+
+    private function deleteCurrentAccessToken(Request $request, User $user): void
+    {
+        $currentAccessToken = $user->currentAccessToken();
+
+        if ($currentAccessToken instanceof PersonalAccessToken) {
+            $currentAccessToken->delete();
+            return;
+        }
+
+        $bearerToken = $request->bearerToken();
+        if (!$bearerToken) {
+            return;
+        }
+
+        $accessToken = PersonalAccessToken::findToken($bearerToken);
+        if ($accessToken && $accessToken->tokenable instanceof User && $accessToken->tokenable->is($user)) {
+            $accessToken->delete();
+        }
     }
 }

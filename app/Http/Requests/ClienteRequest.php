@@ -17,9 +17,10 @@ class ClienteRequest extends FormRequest
     {
         $routeCliente = $this->route('cliente') ?? $this->route('id');
         $cliente = $routeCliente instanceof Cliente ? $routeCliente->getKey() : $routeCliente;
+        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
-            'nome' => ['required', 'string', 'max:255'],
+            'nome' => [$required, 'string', 'max:255'],
 
             'nif' => [
                 'nullable',

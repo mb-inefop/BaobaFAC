@@ -13,8 +13,10 @@ class StockRequest extends FormRequest
 
     public function rules(): array
     {
+        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
+
         return [
-            'quantidade' => ['required', 'numeric', 'min:0', 'decimal:0,3'],
+            'quantidade' => [$required, 'numeric', 'min:0', 'decimal:0,3'],
         ];
     }
 

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CategoriaRequest;
 use App\Services\CategoriaServices;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Database\QueryException;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -240,6 +242,11 @@ class CategoriaController extends Controller
                 'message' => 'Categoria actualizada com sucesso',
                 'categoria' => $categoria
             ], 200);
+        } catch (ModelNotFoundException $exception) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Categoria não encontrada',
+            ], 404);
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -282,6 +289,7 @@ class CategoriaController extends Controller
                     new OA\Property(property: 'message', type: 'string', example: 'Categoria não encontrada'),
                 ])
             ),
+            new OA\Response(response: 409, description: 'A categoria está associada a produtos'),
             new OA\Response(response: 500, description: 'Erro ao eliminar categoria'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
@@ -298,6 +306,24 @@ class CategoriaController extends Controller
                 'status' => true,
                 'message' => 'Categoria eliminada com sucesso'
             ], 200);
+        } catch (ModelNotFoundException $exception) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Categoria não encontrada',
+            ], 404);
+        } catch (QueryException $exception) {
+            if (in_array($exception->errorInfo[0] ?? null, ['23000', '23503'], true)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Não é possível eliminar uma categoria associada a produtos',
+                ], 409);
+            }
+
+            report($exception);
+            return response()->json([
+                'status' => false,
+                'message' => 'Erro ao eliminar categoria',
+            ], 500);
         } catch (\Throwable $exception) {
             report($exception);
 

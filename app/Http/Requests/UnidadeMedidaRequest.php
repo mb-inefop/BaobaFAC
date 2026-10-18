@@ -19,16 +19,17 @@ class UnidadeMedidaRequest extends FormRequest
         $unidadeMedidaId = $unidadeMedida instanceof UnidadeMedida
             ? $unidadeMedida->id
             : $unidadeMedida;
+        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
 
         return [
             'nome' => [
-                'required',
+                $required,
                 'string',
                 'max:255',
                 Rule::unique('unidade_medidas', 'nome')->ignore($unidadeMedidaId),
             ],
             'sigla' => [
-                'required',
+                $required,
                 'string',
                 'max:10',
                 Rule::unique('unidade_medidas', 'sigla')->ignore($unidadeMedidaId),

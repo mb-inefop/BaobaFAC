@@ -26,15 +26,17 @@ class ProdutoRequest extends FormRequest
     {
         $routeProduto = $this->route('produto') ?? $this->route('id');
         $produtoId = $routeProduto instanceof Produtos ? $routeProduto->getKey() : $routeProduto;
+        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
+
         return [
             'nome' => [
-                'required',
+                $required,
                 'string',
                 'max:255',
             ],
 
             'descrição' => [
-                'required',
+                $required,
                 'string',
                 'max:255',
             ],
@@ -46,7 +48,7 @@ class ProdutoRequest extends FormRequest
             ],
 
             'codigo_produto' => [
-                'required',
+                $required,
                 'string',
                 'max:255',
                 Rule::unique('produtos', 'codigo_produto')->ignore($produtoId),
@@ -60,46 +62,46 @@ class ProdutoRequest extends FormRequest
             ],
 
             'preço_compra' => [
-                'required',
+                $required,
                 'numeric',
                 'min:0',
                 'decimal:0,2',
             ],
 
             'preço_venda' => [
-                'required',
+                $required,
                 'numeric',
                 'min:0',
                 'decimal:0,2',
             ],
 
             'id_categoria' => [
-                'required',
+                $required,
                 'integer',
                 'exists:categorias,id',
             ],
 
             'IVA' => [
-                'required',
+                $required,
                 'numeric',
                 'between:0,100',
                 'decimal:0,2',
             ],
 
             'id_unidade' => [
-                'required',
+                $required,
                 'integer',
                 'exists:unidade_medidas,id',
             ],
 
             'id_stock' => [
-                'required',
+                $required,
                 'integer',
                 'exists:stocks,id',
             ],
 
             'min_stock' => [
-                'required',
+                $required,
                 'numeric',
                 'min:0',
                 'decimal:0,3',

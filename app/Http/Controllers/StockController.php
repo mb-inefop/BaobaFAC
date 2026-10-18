@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StockRequest;
 use App\Services\StockServices;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Database\QueryException;
 use OpenApi\Attributes as OA;
 
 #[OA\Schema(
@@ -189,6 +191,11 @@ class StockController extends Controller
                 'message' => 'Stock actualizado com sucesso',
                 'stock' => $stock->fresh(),
             ], 200);
+        } catch (ModelNotFoundException $exception) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Stock não encontrado',
+            ], 404);
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -218,6 +225,7 @@ class StockController extends Controller
                 ])
             ),
             new OA\Response(response: 404, description: 'Stock não encontrado'),
+            new OA\Response(response: 409, description: 'O stock está associado a um produto'),
             new OA\Response(response: 500, description: 'Erro ao eliminar stock; pode estar associado a um produto'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
@@ -231,6 +239,24 @@ class StockController extends Controller
                 'status' => true,
                 'message' => 'Stock eliminado com sucesso',
             ], 200);
+        } catch (ModelNotFoundException $exception) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Stock não encontrado',
+            ], 404);
+        } catch (QueryException $exception) {
+            if (in_array($exception->errorInfo[0] ?? null, ['23000', '23503'], true)) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Não é possível eliminar um stock associado a produtos',
+                ], 409);
+            }
+
+            report($exception);
+            return response()->json([
+                'status' => false,
+                'message' => 'Erro ao eliminar stock',
+            ], 500);
         } catch (\Throwable $exception) {
             report($exception);
 

@@ -26,7 +26,7 @@ class CategoriaServices
 
     public function create(array $data): Categoria
     {
-        return DB::transaction(fn () => $this->categoriaRepository->create($data));
+        return  $this->categoriaRepository->create($data);
     }
 
     public function update(int $id, array $data): Categoria

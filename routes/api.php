@@ -21,12 +21,14 @@ Route::prefix('v1')->group(function () {
         Route::get('/users/{id}', [UserController::class, 'show']);
         Route::post('/users', [UserController::class, 'store']);
         Route::put('/users/{id}', [UserController::class, 'update']);
+        Route::patch('/users/{id}', [UserController::class, 'update']);
         Route::delete('/users/{id}', [UserController::class, 'destroy']);
         // Rotas de categorias.
         Route::get('/categorias', [CategoriaController::class, 'index']);
         Route::get('/categorias/{categoria}', [CategoriaController::class, 'show']);
         Route::post('/categorias', [CategoriaController::class, 'store']);
         Route::put('/categorias/{categoria}', [CategoriaController::class, 'update']);
+        Route::patch('/categorias/{categoria}', [CategoriaController::class, 'update']);
         Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy']);
 
         // Compatibilidade com o caminho singular anteriormente publicado.
@@ -34,6 +36,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/categoria/{categoria}', [CategoriaController::class, 'show']);
         Route::post('/categoria', [CategoriaController::class, 'store']);
         Route::put('/categoria/{categoria}', [CategoriaController::class, 'update']);
+        Route::patch('/categoria/{categoria}', [CategoriaController::class, 'update']);
         Route::delete('/categoria/{categoria}', [CategoriaController::class, 'destroy']);
 
         // Rotas de produtos.
@@ -41,6 +44,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/produtos/{produto}', [ProdutosController::class, 'show']);
         Route::post('/produtos', [ProdutosController::class, 'store']);
         Route::put('/produtos/{produto}', [ProdutosController::class, 'update']);
+        Route::patch('/produtos/{produto}', [ProdutosController::class, 'update']);
         Route::delete('/produtos/{produto}', [ProdutosController::class, 'destroy']);
 
         // Rotas de clientes.
@@ -48,6 +52,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/clientes/{cliente}', [ClienteController::class, 'show']);
         Route::post('/clientes', [ClienteController::class, 'store']);
         Route::put('/clientes/{cliente}', [ClienteController::class, 'update']);
+        Route::patch('/clientes/{cliente}', [ClienteController::class, 'update']);
         Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy']);
 
         // Rotas de stocks.
@@ -55,6 +60,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/stocks/{stock}', [StockController::class, 'show']);
         Route::post('/stocks', [StockController::class, 'store']);
         Route::put('/stocks/{stock}', [StockController::class, 'update']);
+        Route::patch('/stocks/{stock}', [StockController::class, 'update']);
         Route::delete('/stocks/{stock}', [StockController::class, 'destroy']);
 
         // Rotas de unidades de medida.
@@ -62,6 +68,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'show']);
         Route::post('/unidades-medidas', [UnidadeMedidaController::class, 'store']);
         Route::put('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update']);
+        Route::patch('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update']);
         Route::delete('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'destroy']);
 
     });

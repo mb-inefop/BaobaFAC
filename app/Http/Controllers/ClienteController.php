@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ClienteRequest;
 use App\Services\ClienteServices;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use OpenApi\Attributes as OA;
 
@@ -201,6 +202,11 @@ class ClienteController extends Controller
                 'message' => 'Cliente actualizado com sucesso',
                 'cliente' => $cliente->fresh(),
             ], 200);
+        } catch (ModelNotFoundException $exception) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cliente não encontrado',
+            ], 404);
         } catch (\Throwable $exception) {
             report($exception);
 
@@ -243,6 +249,11 @@ class ClienteController extends Controller
                 'status' => true,
                 'message' => 'Cliente eliminado com sucesso',
             ], 200);
+        } catch (ModelNotFoundException $exception) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cliente não encontrado',
+            ], 404);
         } catch (\Throwable $exception) {
             report($exception);
 

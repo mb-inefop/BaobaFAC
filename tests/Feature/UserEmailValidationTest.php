@@ -50,6 +50,81 @@ class UserEmailValidationTest extends TestCase
             ->assertJsonPath('errors.email.0', 'Este email já está registado.');
     }
 
+    public function test_bi_must_be_unique_but_the_current_users_bi_is_allowed_on_update(): void
+    {
+        $user = User::create([
+            'name' => 'Utilizador actual',
+            'email' => 'actual@example.com',
+            'BI' => '0092772LA010',
+            'telefone' => '927727277',
+            'password' => 'senha-segura',
+        ]);
+
+        $otherUser = User::create([
+            'name' => 'Outro utilizador',
+            'email' => 'outro@example.com',
+            'BI' => '0092773LA010',
+            'telefone' => '927727278',
+            'password' => 'senha-segura',
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->putJson("/api/v1/users/{$user->id}", ['BI' => $user->BI])
+            ->assertOk()
+            ->assertJsonPath('user.BI', $user->BI);
+
+        $this->putJson("/api/v1/users/{$user->id}", ['BI' => $otherUser->BI])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.BI.0', 'Este BI já está registado.');
+    }
+
+    public function test_user_routes_support_the_complete_crud_flow(): void
+    {
+        $authenticatedUser = User::create([
+            'name' => 'Utilizador autenticado',
+            'email' => 'autenticado@example.com',
+            'BI' => '0092775LA010',
+            'telefone' => '927727280',
+            'password' => 'senha-segura',
+        ]);
+
+        Sanctum::actingAs($authenticatedUser);
+
+        $userId = $this->postJson('/api/v1/users', [
+            'name' => 'Utilizador CRUD',
+            'email' => 'crud@example.com',
+            'BI' => '0092776LA010',
+            'telefone' => '927727281',
+            'password' => 'senha-segura',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('status', true)
+            ->json('user.id');
+
+        $this->getJson('/api/v1/users')
+            ->assertOk()
+            ->assertJsonPath('users.0.id', $userId);
+
+        $this->getJson("/api/v1/users/{$userId}")
+            ->assertOk()
+            ->assertJsonPath('user.id', $userId);
+
+        $this->putJson("/api/v1/users/{$userId}", ['name' => 'Nome PUT'])
+            ->assertOk()
+            ->assertJsonPath('user.name', 'Nome PUT');
+
+        $this->patchJson("/api/v1/users/{$userId}", ['name' => 'Nome PATCH'])
+            ->assertOk()
+            ->assertJsonPath('user.name', 'Nome PATCH');
+
+        $this->deleteJson("/api/v1/users/{$userId}")
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        $this->assertDatabaseMissing('users', ['id' => $userId]);
+    }
+
     public function test_updating_a_nonexistent_user_returns_a_clean_not_found_response(): void
     {
         $user = User::create([
@@ -74,7 +149,7 @@ class UserEmailValidationTest extends TestCase
             ->assertNotFound()
             ->assertExactJson([
                 'status' => false,
-                'message' => 'O utilizador solicitado não foi encontrado.',
+                'message' => 'O recurso solicitado não foi encontrado.',
             ]);
     }
 }

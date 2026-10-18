@@ -22,8 +22,10 @@ class CategoriaRequest extends FormRequest
      */
     public function rules(): array
     {
+        $required = $this->isMethod('PATCH') ? 'sometimes' : 'required';
+
         return [
-            'nome' => 'required|string|max:255',
+            'nome' => $required . '|string|max:255',
             'descricao' => 'nullable|string|max:255',
             'estado' => 'nullable|in:Activo,Inactivo',
         ];

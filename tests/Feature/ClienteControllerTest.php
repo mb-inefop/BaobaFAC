@@ -40,6 +40,10 @@ class ClienteControllerTest extends TestCase
 
         $clienteId = $response->json('cliente.id');
 
+        $this->getJson('/api/v1/clientes')
+            ->assertOk()
+            ->assertJsonPath('clientes.0.id', $clienteId);
+
         $this->getJson("/api/v1/clientes/{$clienteId}")
             ->assertOk()
             ->assertJsonPath('cliente.id', $clienteId);
@@ -47,6 +51,18 @@ class ClienteControllerTest extends TestCase
         $this->putJson("/api/v1/clientes/{$clienteId}", ['nome' => 'Cliente actualizado'])
             ->assertOk()
             ->assertJsonPath('cliente.nome', 'Cliente actualizado');
+
+        $this->patchJson("/api/v1/clientes/{$clienteId}", ['estado' => 'Inactivo'])
+            ->assertOk()
+            ->assertJsonPath('cliente.estado', 'Inactivo');
+
+        $this->putJson('/api/v1/clientes/999999', ['nome' => 'Cliente inexistente'])
+            ->assertNotFound()
+            ->assertJsonPath('status', false);
+
+        $this->deleteJson('/api/v1/clientes/999999')
+            ->assertNotFound()
+            ->assertJsonPath('status', false);
 
         $this->deleteJson("/api/v1/clientes/{$clienteId}")
             ->assertOk()

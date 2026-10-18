@@ -29,8 +29,7 @@ public function rules(): array
         $required = $this->isMethod('POST') ? 'required' : 'sometimes';
 
         // Id do utilizador que está a ser editado (null ao criar)
-        $routeUser = $this->route('user') ?? $this->route('id');
-        $userId = $routeUser instanceof User ? $routeUser->getKey() : $routeUser;
+        $routeUserId = $this->route('id');
 
         return [
             'name' => [
@@ -43,13 +42,14 @@ public function rules(): array
                 $required,
                 'email:rfc',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($userId),
+                'unique:users,email' . ($routeUserId ? ',' . $routeUserId : '')
             ],
             'BI' => [
                 $required,
                 'string',
                 'regex:/^\d{7}[A-Z]{2}\d{3}$/',
-                Rule::unique('users', 'BI')->ignore($userId),
+                 Rule::unique('users', 'BI')
+               ->ignore($routeUserId),
             ],
             'telefone' => [
                 $required,
