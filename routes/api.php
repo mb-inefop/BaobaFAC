@@ -3,10 +3,12 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\ProdutosController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\UnidadeMedidaController;
 use App\Http\Controllers\UserController;
+use App\Models\Empresa;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -16,13 +18,24 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/refresh', [AuthController::class, 'refresh']);
-        // Rotas protegidas para usuários autenticados
-        Route::get('/users', [UserController::class, 'index']);
+
+        //rotas autoriazadas apenas para Admins
+           Route::middleware('role:Admin')->group(function () { 
+            Route::post('/empresa', [EmpresaController::class, 'store' ]);
+            Route::get('/empresa/{id}',[EmpresaController::class, 'show']);
+            Route::put('/empresa/{id}',[EmpresaController::class, 'update']);
+            Route::delete('/users/{id}', [UserController::class, 'destroy']);
+    
+  });
+        //rotas autoriazadas apenas para Admins e Gerentes
+       
+       // Rotas protegidas para usuários autenticados
+        Route::get('/users', [UserController::class, 'index']); 
         Route::get('/users/{id}', [UserController::class, 'show']);
         Route::post('/users', [UserController::class, 'store']);
         Route::put('/users/{id}', [UserController::class, 'update']);
         Route::patch('/users/{id}', [UserController::class, 'update']);
-        Route::delete('/users/{id}', [UserController::class, 'destroy']);
+        
         // Rotas de categorias.
         Route::get('/categorias', [CategoriaController::class, 'index']);
         Route::get('/categorias/{categoria}', [CategoriaController::class, 'show']);
@@ -55,14 +68,6 @@ Route::prefix('v1')->group(function () {
         Route::patch('/clientes/{cliente}', [ClienteController::class, 'update']);
         Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy']);
 
-        // Rotas de stocks.
-        Route::get('/stocks', [StockController::class, 'index']);
-        Route::get('/stocks/{stock}', [StockController::class, 'show']);
-        Route::post('/stocks', [StockController::class, 'store']);
-        Route::put('/stocks/{stock}', [StockController::class, 'update']);
-        Route::patch('/stocks/{stock}', [StockController::class, 'update']);
-        Route::delete('/stocks/{stock}', [StockController::class, 'destroy']);
-
         // Rotas de unidades de medida.
         Route::get('/unidades-medidas', [UnidadeMedidaController::class, 'index']);
         Route::get('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'show']);
@@ -70,6 +75,8 @@ Route::prefix('v1')->group(function () {
         Route::put('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update']);
         Route::patch('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update']);
         Route::delete('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'destroy']);
+        });
+  
 
-    });
-});
+
+  });

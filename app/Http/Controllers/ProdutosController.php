@@ -79,7 +79,7 @@ use OpenApi\Attributes as OA;
             example: 1
         ),
         new OA\Property(
-            property: 'id_stock',
+            property: 'stock',
             type: 'integer',
             format: 'int64',
             example: 1

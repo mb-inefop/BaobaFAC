@@ -10,8 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Table('unidade_medidas')]
 #[Fillable(['nome', 'sigla'])]
 class UnidadeMedida extends Model
-{
-    public function produtos():HasMany{
+{    public function produtos():HasMany{
         return $this->hasMany(Produtos::class, 'id_unidade');
     }
 }

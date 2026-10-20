@@ -633,6 +633,9 @@
                             }
                         }
                     },
+                    "409": {
+                        "description": "A categoria está associada a produtos"
+                    },
                     "500": {
                         "description": "Erro ao eliminar categoria"
                     },
@@ -924,6 +927,245 @@
                     },
                     "401": {
                         "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/empresa/{id}": {
+            "get": {
+                "tags": [
+                    "Empresa"
+                ],
+                "summary": "Consultar empresa",
+                "description": "Retorna os dados da empresa indicada.",
+                "operationId": "cb1885f1bb5e7501e5988feb440d5bcc",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dados da empresa encontrados",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Dados da Empresa"
+                                        },
+                                        "Empresa": {
+                                            "$ref": "#/components/schemas/Empresa"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Empresa não encontrada"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Empresa"
+                ],
+                "summary": "Actualizar empresa",
+                "description": "Actualiza os dados da empresa indicada.",
+                "operationId": "c0d6ff6df1e14ad04d14a325a9025d15",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nome",
+                                    "nif"
+                                ],
+                                "properties": {
+                                    "nome": {
+                                        "type": "string",
+                                        "example": "GetTech",
+                                        "minLength": 3
+                                    },
+                                    "nif": {
+                                        "type": "integer",
+                                        "example": 2323467544
+                                    },
+                                    "endereco": {
+                                        "type": "string",
+                                        "example": "Luanda/Talatona"
+                                    },
+                                    "telefone": {
+                                        "type": "string",
+                                        "example": "927727277"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "GetTech@gmail.com",
+                                        "maxLength": 255
+                                    },
+                                    "logo": {
+                                        "type": "string",
+                                        "example": "logo.png"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Dados da empresa actualizados",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Dados da Empresa actualizados"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Empresa não encontrada"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/empresa": {
+            "post": {
+                "tags": [
+                    "Empresa"
+                ],
+                "summary": "Cadastrar empresa",
+                "description": "Cria uma empresa com os dados enviados.",
+                "operationId": "0e55a403c712113dd84fcc7f46f86592",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "nome",
+                                    "nif"
+                                ],
+                                "properties": {
+                                    "nome": {
+                                        "type": "string",
+                                        "example": "GetTech",
+                                        "minLength": 3
+                                    },
+                                    "nif": {
+                                        "type": "integer",
+                                        "example": 2323467544
+                                    },
+                                    "endereco": {
+                                        "type": "string",
+                                        "example": "Luanda/Talatona"
+                                    },
+                                    "telefone": {
+                                        "type": "string",
+                                        "example": "927727277"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "GetTech@gmail.com",
+                                        "maxLength": 255
+                                    },
+                                    "logo": {
+                                        "type": "string",
+                                        "example": "logo.png"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "401": {
+                        "description": "O controller devolve HTTP 401 mesmo quando o cadastro é concluído com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Empresa Cardatrada com sucesso"
+                                        },
+                                        "empresa": {
+                                            "$ref": "#/components/schemas/Empresa"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
                     }
                 },
                 "security": [
@@ -1242,292 +1484,6 @@
                 ]
             }
         },
-        "/api/v1/stocks": {
-            "get": {
-                "tags": [
-                    "Stocks"
-                ],
-                "summary": "Listar stocks",
-                "description": "Retorna todos os registos de stock, do mais recente para o mais antigo.",
-                "operationId": "d372fd51bce9199ceebd4e0f565c73d6",
-                "responses": {
-                    "200": {
-                        "description": "Lista de stocks retornada com sucesso",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Lista de stocks cadastrados"
-                                        },
-                                        "stocks": {
-                                            "type": "array",
-                                            "items": {
-                                                "$ref": "#/components/schemas/Stock"
-                                            }
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Não existem stocks cadastrados"
-                    },
-                    "401": {
-                        "description": "Não autenticado"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "post": {
-                "tags": [
-                    "Stocks"
-                ],
-                "summary": "Cadastrar stock",
-                "description": "Cria um registo de stock com a quantidade indicada.",
-                "operationId": "841de6805d7b988d56586536b0461578",
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/StockRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Stock cadastrado com sucesso",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Stock cadastrado com sucesso"
-                                        },
-                                        "stock": {
-                                            "$ref": "#/components/schemas/Stock"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "Dados inválidos"
-                    },
-                    "500": {
-                        "description": "Erro ao cadastrar stock"
-                    },
-                    "401": {
-                        "description": "Não autenticado"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/stocks/{stock}": {
-            "get": {
-                "tags": [
-                    "Stocks"
-                ],
-                "summary": "Consultar stock",
-                "description": "Retorna os dados do registo de stock indicado.",
-                "operationId": "66ceec6ba8ed928e38fe116c90d5bf92",
-                "parameters": [
-                    {
-                        "name": "stock",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Stock encontrado",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Stock encontrado"
-                                        },
-                                        "stock": {
-                                            "$ref": "#/components/schemas/Stock"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Stock não encontrado"
-                    },
-                    "401": {
-                        "description": "Não autenticado"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "put": {
-                "tags": [
-                    "Stocks"
-                ],
-                "summary": "Actualizar stock",
-                "description": "Actualiza a quantidade do registo de stock indicado.",
-                "operationId": "e11fdcf091be1ebda128ac4469801af9",
-                "parameters": [
-                    {
-                        "name": "stock",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/StockRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Stock actualizado com sucesso",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Stock actualizado com sucesso"
-                                        },
-                                        "stock": {
-                                            "$ref": "#/components/schemas/Stock"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Stock não encontrado"
-                    },
-                    "422": {
-                        "description": "Dados inválidos"
-                    },
-                    "500": {
-                        "description": "Erro ao actualizar stock"
-                    },
-                    "401": {
-                        "description": "Não autenticado"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            },
-            "delete": {
-                "tags": [
-                    "Stocks"
-                ],
-                "summary": "Eliminar stock",
-                "description": "Elimina o registo de stock indicado, desde que não esteja associado a um produto.",
-                "operationId": "fbb2497b7d5842ab30884c70f4faebd6",
-                "parameters": [
-                    {
-                        "name": "stock",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Stock eliminado com sucesso",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Stock eliminado com sucesso"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Stock não encontrado"
-                    },
-                    "500": {
-                        "description": "Erro ao eliminar stock; pode estar associado a um produto"
-                    },
-                    "401": {
-                        "description": "Não autenticado"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
         "/api/v1/unidades-medidas": {
             "get": {
                 "tags": [
@@ -1799,6 +1755,9 @@
                     },
                     "404": {
                         "description": "Unidade de medida não encontrada"
+                    },
+                    "409": {
+                        "description": "A unidade de medida está associada a produtos"
                     },
                     "500": {
                         "description": "Erro ao eliminar unidade; pode estar associada a um produto"
@@ -2339,6 +2298,49 @@
                 },
                 "type": "object"
             },
+            "Empresa": {
+                "required": [
+                    "id",
+                    "nome",
+                    "nif",
+                    "endereco"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "nome": {
+                        "type": "string",
+                        "example": "GetTech"
+                    },
+                    "nif": {
+                        "type": "string",
+                        "example": "2323467544"
+                    },
+                    "endereco": {
+                        "type": "string",
+                        "example": "Luanda/Talatona"
+                    },
+                    "telefone": {
+                        "type": "string",
+                        "example": "927727277",
+                        "nullable": true
+                    },
+                    "email": {
+                        "type": "string",
+                        "format": "email",
+                        "example": "GetTech@gmail.com",
+                        "nullable": true
+                    },
+                    "logo": {
+                        "type": "string",
+                        "example": "logo.png",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "Produto": {
                 "title": "Produto",
                 "description": "Schema de um produto do sistema de facturação",
@@ -2395,7 +2397,7 @@
                         "format": "int64",
                         "example": 1
                     },
-                    "id_stock": {
+                    "stock": {
                         "type": "integer",
                         "format": "int64",
                         "example": 1
@@ -2504,43 +2506,6 @@
                             "activo",
                             "inactivo"
                         ]
-                    }
-                },
-                "type": "object"
-            },
-            "Stock": {
-                "title": "Stock",
-                "properties": {
-                    "id": {
-                        "type": "integer",
-                        "example": 1
-                    },
-                    "quantidade": {
-                        "type": "number",
-                        "format": "float",
-                        "example": 25.5
-                    },
-                    "created_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": "string",
-                        "format": "date-time"
-                    }
-                },
-                "type": "object"
-            },
-            "StockRequest": {
-                "required": [
-                    "quantidade"
-                ],
-                "properties": {
-                    "quantidade": {
-                        "type": "number",
-                        "format": "float",
-                        "example": 25.5,
-                        "minimum": 0
                     }
                 },
                 "type": "object"
@@ -2660,12 +2625,12 @@
             "description": "Clientes"
         },
         {
-            "name": "Produtos",
-            "description": "Produtos"
+            "name": "Empresa",
+            "description": "Empresa"
         },
         {
-            "name": "Stocks",
-            "description": "Stocks"
+            "name": "Produtos",
+            "description": "Produtos"
         },
         {
             "name": "Unidades de medida",

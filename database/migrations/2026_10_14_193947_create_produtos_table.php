@@ -23,7 +23,7 @@ return new class extends Migration
             $table->foreignId('id_categoria')->constrained('categorias')->restrictOnDelete()->cascadeOnUpdate();
             $table->decimal('IVA', 5, 2)->default(14.00);
             $table->foreignId('id_unidade')->constrained('unidade_medidas')->restrictOnDelete()->cascadeOnUpdate();
-            $table->foreignId('id_stock')->constrained('stocks')->restrictOnDelete()->cascadeOnUpdate();
+            $table->integer('stock')->default(0);
             $table->decimal('min_stock', 12, 3)->default(0);
             $table->enum('estado', ['activo', 'inactivo'])->default('activo');
             $table->timestamps();

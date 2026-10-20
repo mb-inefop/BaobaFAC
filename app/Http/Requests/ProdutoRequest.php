@@ -94,10 +94,9 @@ class ProdutoRequest extends FormRequest
                 'exists:unidade_medidas,id',
             ],
 
-            'id_stock' => [
+            'stock' => [
                 $required,
                 'integer',
-                'exists:stocks,id',
             ],
 
             'min_stock' => [

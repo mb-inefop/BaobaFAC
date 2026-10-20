@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Table('empresa')]
+#[Fillable('nome', 'nif', 'endereco', 'telefone', 'email', 'logo')]
+class Empresa extends Model
+{
+    //
+}
