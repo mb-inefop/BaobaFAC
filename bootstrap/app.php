@@ -5,6 +5,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Spatie\Permission\Exceptions\UnauthorizedException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -16,7 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
        $middleware->alias([
-            'role' => \App\Http\Middleware\RoleMiddleware::class,
+            'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+            'permission'=> \Spatie\Permission\Middleware\PermissionMiddleware::class,
        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
@@ -33,4 +35,18 @@ return Application::configure(basePath: dirname(__DIR__))
                 ], 404);
             }
         });
+
+        
+      $exceptions->render(function (
+        UnauthorizedException $exception,
+        Request $request
+    ) {
+        if ($request->is('api/*')) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Não tens autorização para executar esta operação.',
+            ], 403);
+        }
+    });
+        
     })->create();

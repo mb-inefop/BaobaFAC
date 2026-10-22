@@ -116,6 +116,7 @@ class AuthController extends Controller
             'status' => true,
             'message' => 'Dados do utilizador autenticado',
             'user' => $user,
+            'role' =>$user->getRoleNames(),
         ], 200);
     }
 

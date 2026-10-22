@@ -1484,6 +1484,355 @@
                 ]
             }
         },
+        "/api/v1/stocks": {
+            "get": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Listar stocks",
+                "description": "Lista os stocks com os respectivos produtos.",
+                "operationId": "d372fd51bce9199ceebd4e0f565c73d6",
+                "responses": {
+                    "200": {
+                        "description": "Lista de stocks",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "stocks": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Stock"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Criar stock",
+                "description": "Cria o stock de um produto. Se a quantidade inicial for maior que zero, regista também um ajuste inicial.",
+                "operationId": "841de6805d7b988d56586536b0461578",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Stock criado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stocks/{stock}": {
+            "get": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Consultar stock",
+                "description": "Retorna um stock pelo identificador.",
+                "operationId": "66ceec6ba8ed928e38fe116c90d5bf92",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stock encontrado"
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Actualizar stock",
+                "description": "Actualiza o produto associado, a quantidade mínima e a quantidade. Alterações de quantidade são registadas como ajuste.",
+                "operationId": "e11fdcf091be1ebda128ac4469801af9",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stock actualizado"
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Eliminar stock",
+                "description": "Elimina o stock indicado; a base de dados também elimina os movimentos associados.",
+                "operationId": "fbb2497b7d5842ab30884c70f4faebd6",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Stock eliminado"
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Stocks"
+                ],
+                "summary": "Actualizar parcialmente o stock",
+                "description": "Actualiza parcialmente o stock. Alterações de quantidade são registadas como ajuste.",
+                "operationId": "b8aeb97814e2003b89f277cf2912b79a",
+                "parameters": [
+                    {
+                        "name": "stock",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Stock actualizado"
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stock-moviments": {
+            "get": {
+                "tags": [
+                    "Movimentos de stock"
+                ],
+                "summary": "Listar movimentos de stock",
+                "description": "Lista os movimentos em ordem decrescente; pode filtrar por stock_id.",
+                "operationId": "765610e771ddf1c83298c7b3db4cacb5",
+                "parameters": [
+                    {
+                        "name": "stock_id",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de movimentos"
+                    },
+                    "422": {
+                        "description": "stock_id inválido ou inexistente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Movimentos de stock"
+                ],
+                "summary": "Registar movimento de stock",
+                "description": "Regista entrada, saída ou ajuste, actualiza o saldo do stock na mesma transacção e associa o utilizador autenticado. O tipo ajuste usa quantidade como saldo final contado.",
+                "operationId": "509d66e01950b0d891103ee9ffcd5914",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StockMovimentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Movimento registado"
+                    },
+                    "404": {
+                        "description": "Stock não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos ou saída superior ao saldo disponível"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/stock-moviments/{stockMoviment}": {
+            "get": {
+                "tags": [
+                    "Movimentos de stock"
+                ],
+                "summary": "Consultar movimento de stock",
+                "description": "Retorna um movimento pelo identificador. Movimentos são imutáveis; correções devem ser registadas com novo movimento.",
+                "operationId": "3164a45ade1756757e5926f309553d8e",
+                "parameters": [
+                    {
+                        "name": "stockMoviment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movimento encontrado"
+                    },
+                    "404": {
+                        "description": "Movimento não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/unidades-medidas": {
             "get": {
                 "tags": [
@@ -1876,9 +2225,8 @@
                                         "nullable": true
                                     },
                                     "role": {
-                                        "type": "string",
-                                        "example": "Gerente",
-                                        "nullable": true
+                                        "type": "role",
+                                        "example": "admin"
                                     },
                                     "estado": {
                                         "type": "string",
@@ -2019,8 +2367,7 @@
                                         "nullable": true
                                     },
                                     "role": {
-                                        "type": "string",
-                                        "nullable": true
+                                        "type": "role"
                                     },
                                     "estado": {
                                         "type": "string"
@@ -2397,16 +2744,6 @@
                         "format": "int64",
                         "example": 1
                     },
-                    "stock": {
-                        "type": "integer",
-                        "format": "int64",
-                        "example": 1
-                    },
-                    "min_stock": {
-                        "type": "number",
-                        "format": "float",
-                        "example": 10
-                    },
                     "estado": {
                         "type": "string",
                         "example": "activo",
@@ -2510,6 +2847,146 @@
                 },
                 "type": "object"
             },
+            "Stock": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "produto_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "quantidade": {
+                        "type": "integer",
+                        "example": 20
+                    },
+                    "quantidade_minima": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "StockRequest": {
+                "required": [
+                    "produto_id",
+                    "quantidade",
+                    "quantidade_minima"
+                ],
+                "properties": {
+                    "produto_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "quantidade": {
+                        "type": "integer",
+                        "example": 20,
+                        "minimum": 0
+                    },
+                    "quantidade_minima": {
+                        "type": "integer",
+                        "example": 5,
+                        "minimum": 0
+                    }
+                },
+                "type": "object"
+            },
+            "StockMoviment": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "stock_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "example": "entrada",
+                        "enum": [
+                            "entrada",
+                            "saida",
+                            "ajuste"
+                        ]
+                    },
+                    "quantidade": {
+                        "type": "integer",
+                        "example": 5
+                    },
+                    "saldo_anterior": {
+                        "type": "integer",
+                        "example": 10
+                    },
+                    "saldo_posterior": {
+                        "type": "integer",
+                        "example": 15
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "example": "Reposição",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "StockMovimentRequest": {
+                "required": [
+                    "stock_id",
+                    "tipo",
+                    "quantidade"
+                ],
+                "properties": {
+                    "stock_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "tipo": {
+                        "type": "string",
+                        "example": "entrada",
+                        "enum": [
+                            "entrada",
+                            "saida",
+                            "ajuste"
+                        ]
+                    },
+                    "quantidade": {
+                        "description": "Em ajuste, representa o saldo final contado; em entrada/saída, representa unidades movimentadas.",
+                        "type": "integer",
+                        "example": 5,
+                        "minimum": 0
+                    },
+                    "motivo": {
+                        "type": "string",
+                        "example": "Reposição",
+                        "nullable": true,
+                        "maxLength": 255
+                    }
+                },
+                "type": "object"
+            },
             "UnidadeMedida": {
                 "title": "Unidade de medida",
                 "properties": {
@@ -2578,11 +3055,6 @@
                         "type": "integer",
                         "example": 927727277
                     },
-                    "role": {
-                        "type": "string",
-                        "example": "Admin",
-                        "nullable": true
-                    },
                     "estado": {
                         "type": "string",
                         "example": "Activo"
@@ -2631,6 +3103,14 @@
         {
             "name": "Produtos",
             "description": "Produtos"
+        },
+        {
+            "name": "Stocks",
+            "description": "Stocks"
+        },
+        {
+            "name": "Movimentos de stock",
+            "description": "Movimentos de stock"
         },
         {
             "name": "Unidades de medida",

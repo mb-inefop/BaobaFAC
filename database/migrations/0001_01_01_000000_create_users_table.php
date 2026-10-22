@@ -18,7 +18,6 @@ return new class extends Migration
             $table->string('BI')->unique();
             $table->string('foto')->nullable();
             $table->integer('pin_caixa')->nullable();
-            $table->enum('role', ['Caixa', 'Gerente', 'Admin'])->default('Caixa');
             $table->enum('estado', ['Activo', 'Inactivo'])->default('Activo');
             $table->integer('telefone')->nullable();
             $table->timestamp('ultimo_login')->nullable();

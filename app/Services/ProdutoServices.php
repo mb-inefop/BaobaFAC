@@ -24,7 +24,16 @@ class ProdutoServices
 
     public function create(array $produtoRequest): Produtos
     {
-        return DB::transaction(fn () => $this->produtoRepository->create($produtoRequest));
+        return DB::transaction( function () use ($produtoRequest ){
+        $codigoProduto = 'PROD-'.random_int(1000, 9999);
+        $codigoBarra= random_int(10000000, 999999999);
+        $produtoRequest['codigo_barra'] =  $codigoBarra;
+        $produtoRequest['codigo_produto']= $codigoProduto;
+
+
+       return $this->produtoRepository->create($produtoRequest);
+        } 
+        );
     }
 
     public function update(int $id, array $produtoRequest): Produtos

@@ -61,8 +61,10 @@ public function rules(): array
                 'digits_between:4,6',
             ],
             'role' => [
-                'nullable',
-                Rule::in(['Admin', 'Gerente', 'Caixa']),
+                'sometimes',
+                 'required',
+                 'string', 
+                Rule::in(['admin', 'gerente', 'caixa']),
             ],
             'estado' => [
                 'sometimes',
@@ -105,8 +107,6 @@ public function rules(): array
             // pin_caixa
             'pin_caixa.digits_between' => 'O PIN da caixa deve ter entre :min e :max dígitos.',
 
-            // role
-            'role.in' => 'O perfil seleccionado é inválido. Valores permitidos: Admin, Gerente ou Caixa.',
 
             // estado
             'estado.in' => 'O estado seleccionado é inválido. Valores permitidos: Activo ou Inactivo.',

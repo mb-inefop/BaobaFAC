@@ -46,6 +46,7 @@ class EmpresaController extends Controller
             ),
             new OA\Response(response: 404, description: 'Empresa não encontrada'),
             new OA\Response(response: 401, description: 'Não autenticado'),
+            new OA\Response(response: 403, description: 'Usuário não tem autorização para acessar essa rota'),
         ]
     )]
     public function show(int $id)
@@ -90,7 +91,10 @@ class EmpresaController extends Controller
                 ])
             ),
             new OA\Response(response: 422, description: 'Dados inválidos'),
+         new OA\Response(response: 403, description: 'Usuário não tem autorização para acessar essa rota'),
+
         ]
+
     )]
     public function store(EmpresaRequest $EmpresaRequest)
     {
@@ -138,6 +142,7 @@ class EmpresaController extends Controller
             new OA\Response(response: 404, description: 'Empresa não encontrada'),
             new OA\Response(response: 422, description: 'Dados inválidos'),
             new OA\Response(response: 401, description: 'Não autenticado'),
+            new OA\Response(response: 403, description: 'Usuário não tem autorização para acessar essa rota'),
         ]
     )]
     public function update(EmpresaRequest $empresaRequest, int $id)

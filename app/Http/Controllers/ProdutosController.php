@@ -79,18 +79,6 @@ use OpenApi\Attributes as OA;
             example: 1
         ),
         new OA\Property(
-            property: 'stock',
-            type: 'integer',
-            format: 'int64',
-            example: 1
-        ),
-        new OA\Property(
-            property: 'min_stock',
-            type: 'number',
-            format: 'float',
-            example: 10.000
-        ),
-        new OA\Property(
             property: 'estado',
             type: 'string',
             enum: ['activo', 'inactivo'],
@@ -126,11 +114,11 @@ use OpenApi\Attributes as OA;
         'min_stock',
     ],
     properties: [
-        new OA\Property(property: 'nome', type: 'string', example: 'Gasosa'),
-        new OA\Property(property: 'descrição', type: 'string', example: 'Gasosa de 350 ml'),
-        new OA\Property(property: 'marca', type: 'string', nullable: true, example: 'Coca-Cola'),
-        new OA\Property(property: 'codigo_produto', type: 'string', example: 'PROD-0001'),
-        new OA\Property(property: 'codigo_barra', type: 'string', nullable: true, example: '5601234567890'),
+        new OA\Property(property: 'nome', type: 'string', example: 'teclado'),
+        new OA\Property(property: 'descrição', type: 'string', example: 'teclado RGB'),
+        new OA\Property(property: 'marca', type: 'string', nullable: true, example: 'Lenovo'),
+        new OA\Property(property: 'codigo_produto', type: 'string'),
+        new OA\Property(property: 'codigo_barra', type: 'string', nullable: true),
         new OA\Property(property: 'preço_compra', type: 'number', format: 'float', example: 150.00),
         new OA\Property(property: 'preço_venda', type: 'number', format: 'float', example: 200.00),
         new OA\Property(property: 'id_categoria', type: 'integer', format: 'int64', example: 1),

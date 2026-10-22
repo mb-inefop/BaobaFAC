@@ -6,6 +6,7 @@ use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\EmpresaController;
 use App\Http\Controllers\ProdutosController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\StockMovimentController;
 use App\Http\Controllers\UnidadeMedidaController;
 use App\Http\Controllers\UserController;
 use App\Models\Empresa;
@@ -13,70 +14,79 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
     Route::post('/login', [AuthController::class, 'login']);
-
     Route::middleware('auth:sanctum')->group(function () {
+
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/refresh', [AuthController::class, 'refresh']);
 
-        //rotas autoriazadas apenas para Admins
-           Route::middleware('role:Admin')->group(function () { 
-            Route::post('/empresa', [EmpresaController::class, 'store' ]);
-            Route::get('/empresa/{id}',[EmpresaController::class, 'show']);
-            Route::put('/empresa/{id}',[EmpresaController::class, 'update']);
-            Route::delete('/users/{id}', [UserController::class, 'destroy']);
-    
-  });
-        //rotas autoriazadas apenas para Admins e Gerentes
-       
-       // Rotas protegidas para usuários autenticados
-        Route::get('/users', [UserController::class, 'index']); 
-        Route::get('/users/{id}', [UserController::class, 'show']);
-        Route::post('/users', [UserController::class, 'store']);
-        Route::put('/users/{id}', [UserController::class, 'update']);
-        Route::patch('/users/{id}', [UserController::class, 'update']);
-        
-        // Rotas de categorias.
-        Route::get('/categorias', [CategoriaController::class, 'index']);
-        Route::get('/categorias/{categoria}', [CategoriaController::class, 'show']);
-        Route::post('/categorias', [CategoriaController::class, 'store']);
-        Route::put('/categorias/{categoria}', [CategoriaController::class, 'update']);
-        Route::patch('/categorias/{categoria}', [CategoriaController::class, 'update']);
-        Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy']);
 
-        // Compatibilidade com o caminho singular anteriormente publicado.
-        Route::get('/categoria', [CategoriaController::class, 'index']);
-        Route::get('/categoria/{categoria}', [CategoriaController::class, 'show']);
-        Route::post('/categoria', [CategoriaController::class, 'store']);
-        Route::put('/categoria/{categoria}', [CategoriaController::class, 'update']);
-        Route::patch('/categoria/{categoria}', [CategoriaController::class, 'update']);
-        Route::delete('/categoria/{categoria}', [CategoriaController::class, 'destroy']);
-
-        // Rotas de produtos.
-        Route::get('/produtos', [ProdutosController::class, 'index']);
-        Route::get('/produtos/{produto}', [ProdutosController::class, 'show']);
-        Route::post('/produtos', [ProdutosController::class, 'store']);
-        Route::put('/produtos/{produto}', [ProdutosController::class, 'update']);
-        Route::patch('/produtos/{produto}', [ProdutosController::class, 'update']);
-        Route::delete('/produtos/{produto}', [ProdutosController::class, 'destroy']);
-
-        // Rotas de clientes.
-        Route::get('/clientes', [ClienteController::class, 'index']);
-        Route::get('/clientes/{cliente}', [ClienteController::class, 'show']);
-        Route::post('/clientes', [ClienteController::class, 'store']);
-        Route::put('/clientes/{cliente}', [ClienteController::class, 'update']);
-        Route::patch('/clientes/{cliente}', [ClienteController::class, 'update']);
-        Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy']);
-
-        // Rotas de unidades de medida.
-        Route::get('/unidades-medidas', [UnidadeMedidaController::class, 'index']);
-        Route::get('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'show']);
-        Route::post('/unidades-medidas', [UnidadeMedidaController::class, 'store']);
-        Route::put('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update']);
-        Route::patch('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update']);
-        Route::delete('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'destroy']);
-        });
-  
+        Route::post('/empresa', [EmpresaController::class, 'store'])->middleware('role:admin');
+        Route::get('/empresa/{id}', [EmpresaController::class, 'show'])->middleware('role:admin');
+        Route::put('/empresa/{id}', [EmpresaController::class, 'update'])->middleware('role:admin');
+        Route::delete('/users/{id}', [UserController::class, 'destroy'])->middleware('role:admin');
 
 
+    //rotas autoriazadas apenas para Admins e Gerentes
+
+    // Rotas protegidas para usuários autenticados
+    Route::get('/users', [UserController::class, 'index'])->middleware('role:admin');
+    Route::get('/users/{id}', [UserController::class, 'show'])->middleware('role:admin');
+    Route::post('/users', [UserController::class, 'store'])->middleware('role:admin');
+    Route::put('/users/{id}', [UserController::class, 'update'])->middleware('role:admin');
+    Route::patch('/users/{id}', [UserController::class, 'update'])->middleware('role:admin');
+
+    // Rotas de categorias.
+    Route::get('/categorias', [CategoriaController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/categorias/{categoria}', [CategoriaController::class, 'show'])->middleware('role:admin|gerente|caixa');
+    Route::post('/categorias', [CategoriaController::class, 'store'])->middleware('role:admin');
+    Route::put('/categorias/{categoria}', [CategoriaController::class, 'update'])->middleware('role:admin');
+    Route::patch('/categorias/{categoria}', [CategoriaController::class, 'update'])->middleware('role:admin');
+    Route::delete('/categorias/{categoria}', [CategoriaController::class, 'destroy'])->middleware('role:admin');
+
+    // Compatibilidade com o caminho singular anteriormente publicado.
+    Route::get('/categoria', [CategoriaController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/categoria/{categoria}', [CategoriaController::class, 'show'])->middleware('role:admin|gerente|caixa');
+    Route::post('/categoria', [CategoriaController::class, 'store'])->middleware('role:admin');
+    Route::put('/categoria/{categoria}', [CategoriaController::class, 'update'])->middleware('role:admin');
+    Route::patch('/categoria/{categoria}', [CategoriaController::class, 'update'])->middleware('role:admin');
+    Route::delete('/categoria/{categoria}', [CategoriaController::class, 'destroy'])->middleware('role:admin');
+
+    // Rotas de produtos.
+    Route::get('/produtos', [ProdutosController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/produtos/{produto}', [ProdutosController::class, 'show'])->middleware('role:admin|gerente|caixa');
+    Route::post('/produtos', [ProdutosController::class, 'store'])->middleware('role:admin');
+    Route::put('/produtos/{produto}', [ProdutosController::class, 'update'])->middleware('role:admin');
+    Route::patch('/produtos/{produto}', [ProdutosController::class, 'update'])->middleware('role:admin');
+    Route::delete('/produtos/{produto}', [ProdutosController::class, 'destroy'])->middleware('role:admin');
+
+    // Rotas de stocks.
+    Route::get('/stocks', [StockController::class, 'index'])->middleware('role:admin|gerente');
+    Route::get('/stocks/{stock}', [StockController::class, 'show'])->middleware('role:admin|gerente');
+    Route::post('/stocks', [StockController::class, 'store'])->middleware('role:admin');
+    Route::put('/stocks/{stock}', [StockController::class, 'update'])->middleware('role:admin');
+    Route::patch('/stocks/{stock}', [StockController::class, 'update'])->middleware('role:admin');
+    Route::delete('/stocks/{stock}', [StockController::class, 'destroy'])->middleware('role:admin');
+
+    // Movimentos são imutáveis; correcções devem ser registadas como um novo movimento.
+    Route::get('/stock-moviments', [StockMovimentController::class, 'index'])->middleware('role:admin|gerente');
+    Route::get('/stock-moviments/{stockMoviment}', [StockMovimentController::class, 'show'])->middleware('role:admin|gerente');
+    Route::post('/stock-moviments', [StockMovimentController::class, 'store'])->middleware('role:admin');
+
+    // Rotas de clientes.
+    Route::get('/clientes', [ClienteController::class, 'index'])->middleware('role:admin|gerente');
+    Route::get('/clientes/{cliente}', [ClienteController::class, 'show'])->middleware('role:admin|gerente');
+    Route::post('/clientes', [ClienteController::class, 'store'])->middleware('role:admin|gerente');
+    Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->middleware('role:admin|gerente');
+    Route::patch('/clientes/{cliente}', [ClienteController::class, 'update'])->middleware('role:admin|gerente');
+    Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->middleware('role:admin');
+
+    // Rotas de unidades de medida.
+    Route::get('/unidades-medidas', [UnidadeMedidaController::class, 'index'])->middleware('role:admin');
+    Route::get('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'show'])->middleware('role:admin');
+    Route::post('/unidades-medidas', [UnidadeMedidaController::class, 'store'])->middleware('role:admin');
+    Route::put('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update'])->middleware('role:admin');
+    Route::patch('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update'])->middleware('role:admin');
+    Route::delete('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'destroy'])->middleware('role:admin');
+});
   });

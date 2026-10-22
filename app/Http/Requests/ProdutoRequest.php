@@ -48,7 +48,7 @@ class ProdutoRequest extends FormRequest
             ],
 
             'codigo_produto' => [
-                $required,
+                'nullable',
                 'string',
                 'max:255',
                 Rule::unique('produtos', 'codigo_produto')->ignore($produtoId),
@@ -92,18 +92,6 @@ class ProdutoRequest extends FormRequest
                 $required,
                 'integer',
                 'exists:unidade_medidas,id',
-            ],
-
-            'stock' => [
-                $required,
-                'integer',
-            ],
-
-            'min_stock' => [
-                $required,
-                'numeric',
-                'min:0',
-                'decimal:0,3',
             ],
 
             'estado' => [

@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Table('produtos')]
-#[Fillable('nome','descrição', 'marca', 'codigo_produto', 'codigo_barra', 'preço_compra','preço_venda', 'id_categoria', 'IVA','id_unidade', 'stock', 'min_stock', 'estado')]
+#[Fillable('nome','descrição', 'marca', 'codigo_produto', 'codigo_barra', 'preço_compra','preço_venda', 'id_categoria', 'IVA','id_unidade','estado')]
 class Produtos extends Model
 {
 
@@ -20,5 +21,9 @@ class Produtos extends Model
     public function categoria(): BelongsTo
     {
         return $this->belongsTo(Categoria::class, 'id_categoria');
+    }
+    public function stock(): HasOne
+    {
+        return $this->hasOne(Stock::class, 'produto_id');
     }
 }

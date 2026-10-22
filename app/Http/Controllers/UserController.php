@@ -16,7 +16,6 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'email', type: 'string', format: 'email', example: 'bartolomeunhongo@gmail.com'),
         new OA\Property(property: 'BI', type: 'string', example: '0092772LA010'),
         new OA\Property(property: 'telefone', type: 'integer', example: 927727277),
-        new OA\Property(property: 'role', type: 'string', example: 'Admin', nullable: true),
         new OA\Property(property: 'estado', type: 'string', example: 'Activo'),
         new OA\Property(property: 'ultimo_login', type: 'string', format: 'date-time', nullable: true),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
@@ -65,7 +64,8 @@ class UserController extends Controller
             'message' => $users->isEmpty()
                 ? 'Ainda não foram cadastrados utilizadores'
                 : 'Lista de utilizadores cadastrados',
-            'users' => $users
+            'users' => $users,
+            'role' =>$users->getRoleNames(),
         ], 200);
     }
 
@@ -105,6 +105,7 @@ class UserController extends Controller
             'status' => true,
             'message' => 'Utilizador encontrado',
             'user' => $user,
+                            'role' =>$user->getRoleNames(),
         ], 200);
     }
 
@@ -123,7 +124,7 @@ class UserController extends Controller
                     new OA\Property(property: 'BI', type: 'string', example: '0098872HA222'),
                     new OA\Property(property: 'telefone', type: 'integer', example: 927727277),
                     new OA\Property(property: 'pin_caixa', type: 'integer', example: 55555, nullable: true),
-                    new OA\Property(property: 'role', type: 'string', example: 'Gerente', nullable: true),
+                    new OA\Property(property: 'role', type: 'role', example: 'admin'),               
                     new OA\Property(property: 'estado', type: 'string', example: 'Activo'),
                     new OA\Property(property: 'password', type: 'string', example: '12345678'),
                 ]
@@ -144,6 +145,7 @@ class UserController extends Controller
             return response()->json([
                 'status' => true,
                 'user' => $user,
+                'role' =>$user->getRoleNames(),
                 'message' => 'Utilizador cadastrado com sucesso!',
             ], 201);
     }
@@ -165,7 +167,7 @@ class UserController extends Controller
                 new OA\Property(property: 'BI', type: 'string'),
                 new OA\Property(property: 'telefone', type: 'integer'),
                 new OA\Property(property: 'pin_caixa', type: 'integer', nullable: true),
-                new OA\Property(property: 'role', type: 'string', nullable: true),
+                new OA\Property(property: 'role', type: 'role'),               
                 new OA\Property(property: 'estado', type: 'string'),
                 new OA\Property(property: 'password', type: 'string'),
             ])
@@ -195,6 +197,7 @@ class UserController extends Controller
             return response()->json([
                 'status' => true,
                 'user' => $user->fresh(),
+                 'role' =>$user->getRoleNames(),
                 'message' => 'Utilizador editado com sucesso',
             ], 200);
     }

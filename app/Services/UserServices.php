@@ -26,15 +26,28 @@ class UserServices
 
     public function create(array $userRequest): User
     {
-        return DB::transaction(fn () => $this->userRepository->create($userRequest));
+        return DB::transaction(function () use ($userRequest){
+            $role= $userRequest['role'];
+              unset($userRequest['role']);
+            $user = $this->userRepository->create($userRequest);
+
+            $user->assignRole($role);
+          
+            return $user;
+
+             });
     }
 
     public function update(int $id, array $userRequest): User
     {
         return DB::transaction(function () use ($id, $userRequest): User {
             $user = $this->userRepository->findOne($id);
-
+        if(isset($userRequest['role'])){
+               $user->syncRoles([$userRequest['role']]);
+            }
+            unset($userRequest['role']);
             return $this->userRepository->update($user, $userRequest);
+    
         });
     }
 
