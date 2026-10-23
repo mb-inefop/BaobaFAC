@@ -21,6 +21,24 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Recuperação de palavra-passe da API
+
+A recuperação é feita em dois pedidos públicos, sem autenticação:
+
+1. `POST /api/v1/recuperar-senha` com `{"email":"user@example.com"}`. Quando a conta existe, a aplicação envia um link com um token de uso único. A resposta é sempre `200` com a mesma mensagem, para não revelar se o email está registado. O broker do Laravel controla a validade e o intervalo entre pedidos (`config/auth.php`, por padrão 60 minutos de validade e 60 segundos entre envios).
+2. `POST /api/v1/redefinir-senha` com `email`, `token`, `password` e `password_confirmation`. A palavra-passe deve ter entre 8 e 64 caracteres. Um token válido altera a palavra-passe e revoga os tokens de acesso Sanctum existentes.
+
+Respostas esperadas:
+
+| Pedido | HTTP | Resposta |
+| --- | --- | --- |
+| Recuperação solicitada (email registado ou não) | `200` | `{"status":true,"message":"Se o email estiver cadastrado, enviaremos instruções para redefinir a palavra-passe."}` |
+| Email inválido/ausente ou dados de redefinição inválidos | `422` | Erros de validação nos campos enviados |
+| Token de redefinição inválido, expirado ou já utilizado | `422` | `{"status":false,"message":"O link de recuperação é inválido ou expirou."}` |
+| Redefinição concluída | `200` | `{"status":true,"message":"Palavra-passe redefinida com sucesso."}` |
+
+Configure um mailer funcional (`MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` e `MAIL_FROM_ADDRESS`) para entregar os emails em produção. O token não é incluído na resposta da API.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

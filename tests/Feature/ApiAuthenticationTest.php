@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ApiAuthenticationTest extends TestCase
@@ -105,5 +107,85 @@ class ApiAuthenticationTest extends TestCase
         $this->assertDatabaseMissing('personal_access_tokens', [
             'token' => hash('sha256', $newToken),
         ]);
+    }
+
+    public function test_password_recovery_sends_email_without_revealing_unknown_emails(): void
+    {
+        Notification::fake();
+
+        $user = User::create([
+            'name' => 'Utilizador de teste',
+            'email' => 'teste@example.com',
+            'BI' => '0092772LA010',
+            'telefone' => '927727277',
+            'password' => 'senha-segura',
+        ]);
+
+        $knownEmailResponse = $this->postJson('/api/v1/recuperar-senha', [
+            'email' => $user->email,
+        ])
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        $unknownEmailResponse = $this->postJson('/api/v1/recuperar-senha', [
+            'email' => 'desconhecido@example.com',
+        ])
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        $this->assertSame($knownEmailResponse->json(), $unknownEmailResponse->json());
+        $this->assertArrayNotHasKey('token', $knownEmailResponse->json());
+        Notification::assertSentTo($user, ResetPassword::class);
+    }
+
+    public function test_password_recovery_resets_password_and_revokes_access_tokens(): void
+    {
+        Notification::fake();
+
+        $user = User::create([
+            'name' => 'Utilizador de teste',
+            'email' => 'teste@example.com',
+            'BI' => '0092772LA010',
+            'telefone' => '927727277',
+            'password' => 'senha-segura',
+        ]);
+        $accessToken = $user->createToken('auth_token')->plainTextToken;
+        $resetToken = null;
+
+        $this->postJson('/api/v1/recuperar-senha', ['email' => $user->email])->assertOk();
+
+        Notification::assertSentTo(
+            $user,
+            ResetPassword::class,
+            function (ResetPassword $notification) use (&$resetToken): bool {
+                $resetToken = $notification->token;
+
+                return true;
+            }
+        );
+
+        $this->postJson('/api/v1/redefinir-senha', [
+            'email' => $user->email,
+            'token' => $resetToken,
+            'password' => 'nova-senha-segura',
+            'password_confirmation' => 'nova-senha-segura',
+        ])
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        $this->assertTrue(password_verify('nova-senha-segura', $user->fresh()->password));
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'token' => hash('sha256', $accessToken),
+        ]);
+
+        $this->postJson('/api/v1/redefinir-senha', [
+            'email' => $user->email,
+            'token' => $resetToken,
+            'password' => 'outra-senha-segura',
+            'password_confirmation' => 'outra-senha-segura',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonPath('status', false)
+            ->assertJsonPath('message', 'O link de recuperação é inválido ou expirou.');
     }
 }

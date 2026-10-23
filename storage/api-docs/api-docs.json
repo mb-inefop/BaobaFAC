@@ -98,6 +98,60 @@
                 }
             }
         },
+        "/api/v1/recuperar-senha": {
+            "post": {
+                "tags": [
+                    "Autenticação"
+                ],
+                "summary": "Solicitar recuperação de palavra-passe",
+                "operationId": "4cf5eafd308ccf684b54b194dd26fb01",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "email"
+                                ],
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "user@example.com"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Resposta uniforme, exista ou não uma conta para o email",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Se o email estiver cadastrado, enviaremos instruções para redefinir a palavra-passe."
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Email ausente ou inválido"
+                    }
+                }
+            }
+        },
         "/api/v1/me": {
             "get": {
                 "tags": [
@@ -983,6 +1037,9 @@
                     },
                     "401": {
                         "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Usuário não tem autorização para acessar essa rota"
                     }
                 },
                 "security": [
@@ -1080,6 +1137,9 @@
                     },
                     "401": {
                         "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Usuário não tem autorização para acessar essa rota"
                     }
                 },
                 "security": [
@@ -1166,6 +1226,9 @@
                     },
                     "422": {
                         "description": "Dados inválidos"
+                    },
+                    "403": {
+                        "description": "Usuário não tem autorização para acessar essa rota"
                     }
                 },
                 "security": [
@@ -2781,24 +2844,22 @@
                 "properties": {
                     "nome": {
                         "type": "string",
-                        "example": "Gasosa"
+                        "example": "teclado"
                     },
                     "descrição": {
                         "type": "string",
-                        "example": "Gasosa de 350 ml"
+                        "example": "teclado RGB"
                     },
                     "marca": {
                         "type": "string",
-                        "example": "Coca-Cola",
+                        "example": "Lenovo",
                         "nullable": true
                     },
                     "codigo_produto": {
-                        "type": "string",
-                        "example": "PROD-0001"
+                        "type": "string"
                     },
                     "codigo_barra": {
                         "type": "string",
-                        "example": "5601234567890",
                         "nullable": true
                     },
                     "preço_compra": {

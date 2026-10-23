@@ -36,6 +36,12 @@ return [
     */
 
     'mailers' => [
+        'mailtrap' => [
+            'tranport' => 'mailtrap'
+        ],
+
+
+
 
         'smtp' => [
             'transport' => 'smtp',

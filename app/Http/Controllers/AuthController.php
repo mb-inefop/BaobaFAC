@@ -3,10 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Mail\RecuperSenhaMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use OpenApi\Attributes as OA;
 
@@ -76,6 +82,140 @@ class AuthController extends Controller
             'message' => 'Credenciais inválidas',
         ], 401);
     }
+
+    #[OA\Post(
+        path: "/api/v1/recuperar-senha",
+        summary: "Solicitar recuperação de palavra-passe",
+        tags: ["Autenticação"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["email"],
+                properties: [
+                    new OA\Property(property: "email", type: "string", format: "email", example: "user@example.com")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Resposta uniforme, exista ou não uma conta para o email",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: true),
+                        new OA\Property(property: "message", type: "string", example: "Se o email estiver cadastrado, enviaremos instruções para redefinir a palavra-passe.")
+                    ]
+                )
+            ),
+            new OA\Response(response: 422, description: "Email ausente ou inválido")
+        ]
+    )]
+
+public function recuperarSenha(Request $request)
+{
+    // 1. Validar o email recebido
+    $request->validate([
+        'email' => 'required|email',
+    ]);
+
+    // 2. Procurar o utilizador
+    $user = User::where('email', $request->email)->first();
+
+    if (!$user) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Email não encontrado.',
+        ], 404);
+    }
+
+    // 3. Gerar um token aleatório
+    $token = Str::random(64);
+
+    // 4. Guardar o hash do token e a sua validade
+    DB::table('password_reset_tokens')->updateOrInsert(
+        ['user_id' => $user->id],
+        [
+            'email' => $user->email,
+            'token' => Hash::make($token),
+            'expires_at' => now()->addMinutes(15),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]
+    );
+
+        $myUserMail= "bartolomeusebastiaos566@gmail.com";
+     $link = [
+    'url' => 'http://127.0.0.1:8000/api/v1/redefinir-senha',
+    'token' => $token,
+];
+    Mail::to($myUserMail)->send(new RecuperSenhaMail(
+        $user->name,
+        $link
+    ));
+
+    // 5. Devolver o token apenas para testes locais
+    return response()->json([
+        'status' => true,
+        'message' => 'foi enviado email com o link e o token para redefinires a tua senha',
+        'token' => $token,
+    ], 200);
+}
+
+
+public function redefinirSenha(Request $request)
+{
+    // 1. Validar os dados recebidos
+    $request->validate([
+        'email' => 'required|email',
+        'token' => 'required|string',
+        'password' => 'required|string|min:8|confirmed',
+    ]);
+
+    // 2. Procurar o utilizador
+    $user = User::where('email', $request->email)->first();
+
+    if (!$user) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Pedido de recuperação inválido.',
+        ], 400);
+    }
+
+    // 3. Procurar o registo de recuperação
+    $recuperacao = DB::table('password_reset_tokens')
+        ->where('user_id', $user->id)
+        ->first();
+
+    // 4. Verificar se o token existe, não expirou e corresponde
+    if (
+        !$recuperacao ||
+        now()->greaterThanOrEqualTo($recuperacao->expires_at) ||
+        !Hash::check($request->token, $recuperacao->token)
+    ) {
+        return response()->json([
+            'status' => false,
+            'message' => 'Token inválido ou expirado.',
+        ], 400);
+    }
+
+    // 5. Actualizar a senha e eliminar o token
+    DB::transaction(function () use ($user, $request) {
+        $user->password = Hash::make($request->password);
+        $user->save();
+
+        DB::table('password_reset_tokens')
+            ->where('user_id', $user->id)
+            ->delete();
+    });
+
+    // 6. Devolver a resposta de sucesso
+    return response()->json([
+        'status' => true,
+        'message' => 'Senha redefinida com sucesso.',
+    ], 200);
+}
+
+
 
     #[OA\Get(
         path: "/api/v1/me",
