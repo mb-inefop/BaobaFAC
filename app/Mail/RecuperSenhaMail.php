@@ -19,7 +19,8 @@ class RecuperSenhaMail extends Mailable
      */
     public function __construct(
          public string $userName,
-         public array $link
+         public array $link,
+         
     ){}
 
     /**

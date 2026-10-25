@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Jobs\EnviarEmailRecuperacaoSenha;
 use App\Mail\RecuperSenhaMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,13 @@ use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\PersonalAccessToken;
 use OpenApi\Attributes as OA;
+use OpenApi\Attributes\JsonContent;
+use OpenApi\Attributes\Post;
+use OpenApi\Attributes\Property;
+use OpenApi\Attributes\RequestBody;
+use OpenApi\Attributes\Response;
+use PhpParser\Node\Expr\New_;
+use Symfony\Component\Mime\Header\PathHeader;
 
 class AuthController extends Controller
 {
@@ -111,109 +119,159 @@ class AuthController extends Controller
         ]
     )]
 
-public function recuperarSenha(Request $request)
-{
-    // 1. Validar o email recebido
-    $request->validate([
-        'email' => 'required|email',
-    ]);
+    public function recuperarSenha(Request $request)
+    {
+        // 1. Validar o email recebido
+        $request->validate([
+            'email' => 'required|email',
+        ]);
 
-    // 2. Procurar o utilizador
-    $user = User::where('email', $request->email)->first();
+        // 2. Procurar o utilizador
+        $user = User::where('email', $request->email)->first();
 
-    if (!$user) {
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Email não encontrado.',
+            ], 404);
+        }
+
+        // 3. Gerar um token aleatório
+        $token = Str::random(64);
+
+        // 4. Guardar o hash do token e a sua validade
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['user_id' => $user->id],
+            [
+                'email' => $user->email,
+                'token' => Hash::make($token),
+                'expires_at' => now()->addMinutes(15),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]
+        );
+        $name = $user->name;
+        $link = [
+            'url' => 'http://127.0.0.1:8000/api/v1/redefinir-senha',
+            'token' => $token,
+        ];
+        EnviarEmailRecuperacaoSenha::dispatch(
+            $name,
+            $link
+        );
+        ;
+
+        // 5. Devolver o token apenas para testes locais
         return response()->json([
-            'status' => false,
-            'message' => 'Email não encontrado.',
-        ], 404);
+            'status' => true,
+            'message' => 'foi enviado email com o link e o token para redefinires a tua senha',
+            'token' => $token,
+        ], 200);
     }
 
-    // 3. Gerar um token aleatório
-    $token = Str::random(64);
-
-    // 4. Guardar o hash do token e a sua validade
-    DB::table('password_reset_tokens')->updateOrInsert(
-        ['user_id' => $user->id],
-        [
-            'email' => $user->email,
-            'token' => Hash::make($token),
-            'expires_at' => now()->addMinutes(15),
-            'created_at' => now(),
-            'updated_at' => now(),
+    #[OA\Post(
+        path: '/api/v1/redefinir-senha',
+        summary: 'Redefinir a senha do usuário',
+        description: 'Redefine a senha usando o token enviado ao email. A senha deve ter no mínimo 8 caracteres e ser confirmada em password_confirmation.',
+        tags: ["Autenticação"],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ["email", "token", "password", "password_confirmation"],
+                properties: [
+                    new OA\Property(property: "email", type: "string", format: "email", example: "user@example.com"),
+                    new OA\Property(property: "token", type: "string", example: "token_de_redefinicao"),
+                    new OA\Property(property: "password", type: "string", format: "password", minLength: 8, example: "MinhaSenha@123"),
+                    new OA\Property(property: "password_confirmation", type: "string", format: "password", example: "MinhaSenha@123")
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: "Senha redefinida com sucesso.",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: true),
+                        new OA\Property(property: "message", type: "string", example: "Senha redefinida com sucesso.")
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 400,
+                description: "Email sem conta ou token inexistente, inválido ou expirado.",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: false),
+                        new OA\Property(property: "message", type: "string", example: "Token inválido ou expirado.")
+                    ]
+                )
+            ),
+            new OA\Response(
+                response: 422,
+                description: "Dados ausentes ou inválidos. A senha deve ter no mínimo 8 caracteres e password_confirmation deve corresponder a password.",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "message", type: "string", example: "The password field confirmation does not match."),
+                        new OA\Property(property: "errors", type: "object")
+                    ]
+                )
+            )
         ]
-    );
+    )]
 
-        $myUserMail= "bartolomeusebastiaos566@gmail.com";
-     $link = [
-    'url' => 'http://127.0.0.1:8000/api/v1/redefinir-senha',
-    'token' => $token,
-];
-    Mail::to($myUserMail)->send(new RecuperSenhaMail(
-        $user->name,
-        $link
-    ));
+    public function redefinirSenha(Request $request)
+    {
+        // 1. Validar os dados recebidos
+        $request->validate([
+            'email' => 'required|email',
+            'token' => 'required|string',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
 
-    // 5. Devolver o token apenas para testes locais
-    return response()->json([
-        'status' => true,
-        'message' => 'foi enviado email com o link e o token para redefinires a tua senha',
-        'token' => $token,
-    ], 200);
-}
+        // 2. Procurar o utilizador
+        $user = User::where('email', $request->email)->first();
 
+        if (!$user) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Pedido de recuperação inválido.',
+            ], 400);
+        }
 
-public function redefinirSenha(Request $request)
-{
-    // 1. Validar os dados recebidos
-    $request->validate([
-        'email' => 'required|email',
-        'token' => 'required|string',
-        'password' => 'required|string|min:8|confirmed',
-    ]);
-
-    // 2. Procurar o utilizador
-    $user = User::where('email', $request->email)->first();
-
-    if (!$user) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Pedido de recuperação inválido.',
-        ], 400);
-    }
-
-    // 3. Procurar o registo de recuperação
-    $recuperacao = DB::table('password_reset_tokens')
-        ->where('user_id', $user->id)
-        ->first();
-
-    // 4. Verificar se o token existe, não expirou e corresponde
-    if (
-        !$recuperacao ||
-        now()->greaterThanOrEqualTo($recuperacao->expires_at) ||
-        !Hash::check($request->token, $recuperacao->token)
-    ) {
-        return response()->json([
-            'status' => false,
-            'message' => 'Token inválido ou expirado.',
-        ], 400);
-    }
-
-    // 5. Actualizar a senha e eliminar o token
-    DB::transaction(function () use ($user, $request) {
-        $user->password = Hash::make($request->password);
-        $user->save();
-
-        DB::table('password_reset_tokens')
+        // 3. Procurar o registo de recuperação
+        $recuperacao = DB::table('password_reset_tokens')
             ->where('user_id', $user->id)
-            ->delete();
-    });
+            ->first();
 
-    // 6. Devolver a resposta de sucesso
-    return response()->json([
-        'status' => true,
-        'message' => 'Senha redefinida com sucesso.',
-    ], 200);
-}
+        // 4. Verificar se o token existe, não expirou e corresponde
+        if (
+            !$recuperacao ||
+            now()->greaterThanOrEqualTo($recuperacao->expires_at) ||
+            !Hash::check($request->token, $recuperacao->token)
+        ) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Token inválido ou expirado.',
+            ], 400);
+        }
+
+        // 5. Actualizar a senha e eliminar o token
+        DB::transaction(function () use ($user, $request) {
+            $user->password = Hash::make($request->password);
+            $user->save();
+
+            DB::table('password_reset_tokens')
+                ->where('user_id', $user->id)
+                ->delete();
+        });
+
+        // 6. Devolver a resposta de sucesso
+        return response()->json([
+            'status' => true,
+            'message' => 'Senha redefinida com sucesso.',
+        ], 200);
+    }
 
 
 
@@ -223,22 +281,26 @@ public function redefinirSenha(Request $request)
         security: [["bearerAuth" => []]],
         tags: ["Autenticação"],
         responses: [
-            new OA\Response(response: 200,
-             description: "Dados do utilizador autenticado",
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: true),
-                    new OA\Property(property: "message", type: "string", example: "Dados do utilizador autenticado"),
-                    new OA\Property(property: "user", ref: '#/components/schemas/User')
-                ])
+            new OA\Response(
+                response: 200,
+                description: "Dados do utilizador autenticado",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: true),
+                        new OA\Property(property: "message", type: "string", example: "Dados do utilizador autenticado"),
+                        new OA\Property(property: "user", ref: '#/components/schemas/User')
+                    ]
+                )
             ),
-            new OA\Response(response: 401,
-             description: "Não autenticado",
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: false),
-                    new OA\Property(property: "message", type: "string", example: "Não autenticado")
-                ])
+            new OA\Response(
+                response: 401,
+                description: "Não autenticado",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: false),
+                        new OA\Property(property: "message", type: "string", example: "Não autenticado")
+                    ]
+                )
             )
         ]
     )]
@@ -256,7 +318,7 @@ public function redefinirSenha(Request $request)
             'status' => true,
             'message' => 'Dados do utilizador autenticado',
             'user' => $user,
-            'role' =>$user->getRoleNames(),
+            'role' => $user->getRoleNames(),
         ], 200);
     }
 
@@ -266,21 +328,25 @@ public function redefinirSenha(Request $request)
         security: [["bearerAuth" => []]],
         tags: ["Autenticação"],
         responses: [
-            new OA\Response(response: 200,
-             description: "Sessão terminada",
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: true),
-                    new OA\Property(property: "message", type: "string", example: "Logout realizado com sucesso")
-                ])
+            new OA\Response(
+                response: 200,
+                description: "Sessão terminada",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: true),
+                        new OA\Property(property: "message", type: "string", example: "Logout realizado com sucesso")
+                    ]
+                )
             ),
-            new OA\Response(response: 401,
-             description: "Não autenticado",
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: false),
-                    new OA\Property(property: "message", type: "string", example: "Não autenticado")
-                ])
+            new OA\Response(
+                response: 401,
+                description: "Não autenticado",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: false),
+                        new OA\Property(property: "message", type: "string", example: "Não autenticado")
+                    ]
+                )
             )
         ]
     )]
@@ -308,22 +374,26 @@ public function redefinirSenha(Request $request)
         security: [["bearerAuth" => []]],
         tags: ["Autenticação"],
         responses: [
-            new OA\Response(response: 200,
-             description: "Token renovado",
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: true),
-                    new OA\Property(property: "message", type: "string", example: "Token renovado com sucesso"),
-                    new OA\Property(property: "token", type: "string", example: "novo_token_de_autenticacao")
-                ])
+            new OA\Response(
+                response: 200,
+                description: "Token renovado",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: true),
+                        new OA\Property(property: "message", type: "string", example: "Token renovado com sucesso"),
+                        new OA\Property(property: "token", type: "string", example: "novo_token_de_autenticacao")
+                    ]
+                )
             ),
-            new OA\Response(response: 401,
-             description: "Não autenticado",
-             content: new OA\JsonContent(
-                properties: [
-                    new OA\Property(property: "status", type: "boolean", example: false),
-                    new OA\Property(property: "message", type: "string", example: "Não autenticado")
-                ])
+            new OA\Response(
+                response: 401,
+                description: "Não autenticado",
+                content: new OA\JsonContent(
+                    properties: [
+                        new OA\Property(property: "status", type: "boolean", example: false),
+                        new OA\Property(property: "message", type: "string", example: "Não autenticado")
+                    ]
+                )
             )
         ]
     )]
