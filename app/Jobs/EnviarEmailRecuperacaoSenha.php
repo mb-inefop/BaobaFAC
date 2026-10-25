@@ -16,7 +16,7 @@ class EnviarEmailRecuperacaoSenha implements ShouldQueue
      */
     public function __construct(
         public string $name,
-         public string $link
+         public array $link
 
      )
     {}
