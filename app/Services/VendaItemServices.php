@@ -1,0 +1,265 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\Business\ProdutoIndisponivelException;
+use App\Exceptions\Business\StockInsuficienteException;
+use App\Models\Produtos;
+use App\Models\VendaItem;
+use App\Models\vendas;
+use App\Repositories\ProdutoRepository;
+use App\Repositories\VendaItemRepository;
+use App\Repositories\VendaRepository;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class VendaItemServices
+{
+    private const MAX_MINOR_UNITS = 999999999999999;
+
+    public function __construct(
+        private VendaItemRepository $vendaItemRepository,
+        private ProdutoRepository $produtoRepository,
+        private VendaRepository $vendaRepository,
+    ) {}
+
+    public function getAll(): Collection
+    {
+        return $this->vendaItemRepository->getAll();
+    }
+
+    public function findOne(int $id): VendaItem
+    {
+        return $this->vendaItemRepository->findOne($id);
+    }
+
+    public function create(array $data): VendaItem
+    {
+        return DB::transaction(function () use ($data): VendaItem {
+            $venda = $this->vendaRepository->findOneForUpdate((int) $data['venda_id']);
+            $this->assertVendaPendente($venda);
+
+            $produto = $this->produtoRepository->findOne((int) $data['produto_id']);
+            $quantidade = (int) $data['quantidade'];
+            $this->assertProdutoDisponivel($produto, $quantidade);
+            $item = $this->vendaItemRepository->create([
+                'venda_id' => $venda->id,
+                ...$this->calcularValoresDoItem(
+                    $produto,
+                    $quantidade,
+                    $data['desconto'] ?? '0.00'
+                ),
+            ]);
+
+            $this->recalcularTotaisDaVenda($venda);
+
+            return $item;
+        });
+    }
+
+    public function update(int $id, array $data): VendaItem
+    {
+        return DB::transaction(function () use ($id, $data): VendaItem {
+            $itemAtual = $this->vendaItemRepository->findOne($id);
+            $venda = $this->vendaRepository->findOneForUpdate((int) $itemAtual->venda_id);
+            $this->assertVendaPendente($venda);
+
+            $vendaItem = $this->vendaItemRepository->findOneForUpdate($id);
+            $produto = $this->produtoRepository->findOne(
+                (int) ($data['produto_id'] ?? $vendaItem->produto_id)
+            );
+            $quantidade = (int) ($data['quantidade'] ?? $vendaItem->quantidade);
+            $this->assertProdutoDisponivel($produto, $quantidade);
+            $vendaItem = $this->vendaItemRepository->update($vendaItem, [
+                'produto_id' => $produto->id,
+                ...$this->calcularValoresDoItem(
+                    $produto,
+                    $quantidade,
+                    $data['desconto'] ?? $vendaItem->desconto
+                ),
+            ]);
+
+            $this->recalcularTotaisDaVenda($venda);
+
+            return $vendaItem;
+        });
+    }
+
+    public function delete(int $id): bool
+    {
+        return DB::transaction(function () use ($id): bool {
+            $itemAtual = $this->vendaItemRepository->findOne($id);
+            $venda = $this->vendaRepository->findOneForUpdate((int) $itemAtual->venda_id);
+            $this->assertVendaPendente($venda);
+            $vendaItem = $this->vendaItemRepository->findOneForUpdate($id);
+            $deleted = $this->vendaItemRepository->delete($vendaItem);
+
+            if ($deleted) {
+                $this->recalcularTotaisDaVenda($venda);
+            }
+
+            return $deleted;
+        });
+    }
+
+    private function assertVendaPendente(vendas $venda): void
+    {
+        if ($venda->estado !== 'pendente') {
+            throw ValidationException::withMessages([
+                'venda_id' => 'Só é possível alterar itens de uma venda pendente.',
+            ]);
+        }
+    }
+
+    private function assertProdutoDisponivel(Produtos $produto, int $quantidade): void
+    {
+        if ($produto->estado !== 'activo') {
+            throw new ProdutoIndisponivelException('O produto não está disponível.');
+        }
+
+        $stock = $produto->stock;
+
+        if (! $stock || (int) $stock->quantidade < $quantidade) {
+            throw new StockInsuficienteException(
+                'Quantidade solicitada superior ao stock disponível ou produto sem stock associado.'
+            );
+        }
+    }
+
+    /**
+     * @return array{
+     *     produto_id: int,
+     *     quantidade: int,
+     *     preco_unitario: string,
+     *     desconto: string,
+     *     taxa_iva: string,
+     *     valor_iva: string,
+     *     subtotal: string,
+     *     total: string
+     * }
+     */
+    private function calcularValoresDoItem(
+        Produtos $produto,
+        int $quantidade,
+        string|int|float $desconto
+    ): array {
+        if ($quantidade < 1) {
+            throw ValidationException::withMessages([
+                'quantidade' => 'A quantidade deve ser, pelo menos, 1.',
+            ]);
+        }
+
+        $descontoPontosBase = $this->decimalParaCentimos($desconto, 'desconto');
+        $taxaIvaPontosBase = $this->decimalParaCentimos($produto->IVA, 'IVA');
+
+        if ($descontoPontosBase > 10000) {
+            throw ValidationException::withMessages([
+                'desconto' => 'O desconto percentual deve estar entre 0 e 100.',
+            ]);
+        }
+
+        if ($taxaIvaPontosBase > 10000) {
+            throw ValidationException::withMessages([
+                'IVA' => 'A taxa de IVA do produto deve estar entre 0 e 100.',
+            ]);
+        }
+
+        $precoUnitarioCentimos = $this->decimalParaCentimos($produto->{'preço_venda'}, 'preço_venda');
+
+        if ($precoUnitarioCentimos > intdiv(self::MAX_MINOR_UNITS, $quantidade)) {
+            throw ValidationException::withMessages([
+                'quantidade' => 'O valor total do item excede o limite monetário permitido.',
+            ]);
+        }
+
+        $subtotalCentimos = $precoUnitarioCentimos * $quantidade;
+        $descontoCentimos = $this->calcularPercentagem($subtotalCentimos, $descontoPontosBase);
+        $baseIvaCentimos = $subtotalCentimos - $descontoCentimos;
+        $valorIvaCentimos = $this->calcularPercentagem($baseIvaCentimos, $taxaIvaPontosBase);
+        $totalCentimos = $baseIvaCentimos + $valorIvaCentimos;
+
+        if ($totalCentimos > self::MAX_MINOR_UNITS) {
+            throw ValidationException::withMessages([
+                'quantidade' => 'O valor total do item excede o limite monetário permitido.',
+            ]);
+        }
+
+        return [
+            'produto_id' => $produto->id,
+            'quantidade' => $quantidade,
+            'preco_unitario' => $this->formatarCentimos($precoUnitarioCentimos),
+            'desconto' => $this->formatarCentimos($descontoPontosBase),
+            'taxa_iva' => $this->formatarCentimos($taxaIvaPontosBase),
+            'valor_iva' => $this->formatarCentimos($valorIvaCentimos),
+            'subtotal' => $this->formatarCentimos($subtotalCentimos),
+            'total' => $this->formatarCentimos($totalCentimos),
+        ];
+    }
+
+    private function recalcularTotaisDaVenda(vendas $venda): void
+    {
+        $subtotalCentimos = 0;
+        $ivaCentimos = 0;
+        $totalCentimos = 0;
+
+        foreach ($venda->itens()->get() as $item) {
+            $subtotalCentimos += $this->decimalParaCentimos($item->subtotal, 'subtotal');
+            $ivaCentimos += $this->decimalParaCentimos($item->valor_iva, 'valor_iva');
+            $totalCentimos += $this->decimalParaCentimos($item->total, 'total');
+
+            if (
+                $subtotalCentimos > self::MAX_MINOR_UNITS
+                || $ivaCentimos > self::MAX_MINOR_UNITS
+                || $totalCentimos > self::MAX_MINOR_UNITS
+            ) {
+                throw ValidationException::withMessages([
+                    'total' => 'Os totais da venda excedem o limite monetário permitido.',
+                ]);
+            }
+        }
+
+        $descontoTotalCentimos = $subtotalCentimos + $ivaCentimos - $totalCentimos;
+
+        if ($descontoTotalCentimos < 0 || $descontoTotalCentimos > self::MAX_MINOR_UNITS) {
+            throw ValidationException::withMessages([
+                'total' => 'Os valores dos itens não permitem calcular um desconto total válido.',
+            ]);
+        }
+
+        $this->vendaRepository->updateTotals($venda, [
+            'subtotal' => $this->formatarCentimos($subtotalCentimos),
+            'desconto_total' => $this->formatarCentimos($descontoTotalCentimos),
+            'total_iva' => $this->formatarCentimos($ivaCentimos),
+            'total' => $this->formatarCentimos($totalCentimos),
+        ]);
+    }
+
+    private function decimalParaCentimos(string|int|float $value, string $field): int
+    {
+        $value = is_float($value) ? number_format($value, 2, '.', '') : (string) $value;
+
+        if (! preg_match('/\A\d+(?:\.\d{1,2})?\z/', $value)) {
+            throw ValidationException::withMessages([
+                $field => 'O valor deve ter no máximo duas casas decimais.',
+            ]);
+        }
+
+        [$inteiro, $fracao] = array_pad(explode('.', $value, 2), 2, '');
+
+        return ((int) $inteiro * 100) + (int) str_pad($fracao, 2, '0');
+    }
+
+    private function calcularPercentagem(int $valorCentimos, int $percentagemCentimos): int
+    {
+        $valorInteiro = intdiv($valorCentimos, 10000) * $percentagemCentimos;
+        $resto = ($valorCentimos % 10000) * $percentagemCentimos;
+
+        return $valorInteiro + intdiv($resto + 5000, 10000);
+    }
+
+    private function formatarCentimos(int $value): string
+    {
+        return intdiv($value, 100).'.'.str_pad((string) ($value % 100), 2, '0', STR_PAD_LEFT);
+    }
+}
