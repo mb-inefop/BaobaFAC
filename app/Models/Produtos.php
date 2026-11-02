@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Table('produtos')]
@@ -25,5 +26,10 @@ class Produtos extends Model
     public function stock(): HasOne
     {
         return $this->hasOne(Stock::class, 'produto_id');
+    }
+
+    public function itens_venda(): HasMany
+    {
+        return $this->hasMany(VendaItem::class, 'produto_id');
     }
 }

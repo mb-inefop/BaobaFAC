@@ -1,10 +1,17 @@
 <?php
 
+use App\Exceptions\Business\ProdutoIndisponivelException;
+use App\Exceptions\Business\ProdutoNaoEncontradoException;
+use App\Exceptions\Business\StockInsuficienteException;
+use App\Exceptions\Business\VendaJaConcluidaException;
+use App\Exceptions\Business\VendaSemItensException;
+use App\Exceptions\Business\vendaNãoEncontradaException;
 use App\Http\Middleware\RoleMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use League\CommonMark\Extension\SmartPunct\ReplaceUnpairedQuotesListener;
 use Spatie\Permission\Exceptions\UnauthorizedException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -48,5 +55,64 @@ return Application::configure(basePath: dirname(__DIR__))
             ], 403);
         }
     });
+
+    $exceptions->render(function(
+        ProdutoNaoEncontradoException $e,
+        Request $request
+    ){
+        return response()->json([
+            'status'=> false,
+            'message'=> $e->getMessage()
+        ], 404);
+    });
         
+    $exceptions->render(function(
+        StockInsuficienteException $e,
+        Request $request
+    ){
+        return response()->json([
+            'status'=> false,
+            'message'=> $e->getMessage()
+        ], 422);
+    });
+    $exceptions->render(function(
+        ProdutoIndisponivelException $e,
+        Request $request
+    ){
+        return response()->json([
+            'status' => false,
+            'message' => $e->getMessage()
+        ], 422);
+    });
+
+    $exceptions->render(function(
+        vendaNãoEncontradaException $e,
+        Request $request
+    ){
+      return response()->json([
+            'status'=> false,
+            'message'=> $e->getMessage()
+        ], 404);
+    });
+
+     $exceptions->render(function(
+        VendaSemItensException $e,
+        Request $request
+    ){
+      return response()->json([
+            'status'=> false,
+            'message'=> $e->getMessage()
+        ], 422);
+    });
+
+     $exceptions->render(function(
+        VendaJaConcluidaException $e,
+        Request $request
+    ){
+      return response()->json([
+            'status'=> false,
+            'message'=> $e->getMessage()
+        ], 422);
+    });
+
     })->create();

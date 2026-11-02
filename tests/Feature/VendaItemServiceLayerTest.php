@@ -1,0 +1,81 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Categoria;
+use App\Models\Produtos;
+use App\Models\Stock;
+use App\Models\UnidadeMedida;
+use App\Models\VendaItem;
+use App\Models\vendas;
+use App\Services\VendaItemServices;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class VendaItemServiceLayerTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_venda_items_use_the_service_and_keep_venda_and_product_relationships(): void
+    {
+        $categoria = Categoria::create(['nome' => 'Categoria teste']);
+        $unidade = UnidadeMedida::create(['nome' => 'Unidade teste', 'sigla' => 'ut']);
+        $produto = Produtos::create([
+            'nome' => 'Produto teste',
+            'descrição' => 'Descrição de teste',
+            'codigo_produto' => 'PROD-TESTE-001',
+            'preço_compra' => 80.00,
+            'preço_venda' => 100.00,
+            'id_categoria' => $categoria->id,
+            'IVA' => 14.00,
+            'id_unidade' => $unidade->id,
+        ]);
+        Stock::create([
+            'produto_id' => $produto->id,
+            'quantidade' => 20,
+        ]);
+        $venda = vendas::create([
+            'codigo_venda' => 'VEN-TESTE-001',
+            'subtotal' => 0,
+            'total' => 0,
+        ]);
+
+        $service = app(VendaItemServices::class);
+        $vendaItem = $service->create([
+            'venda_id' => $venda->id,
+            'produto_id' => $produto->id,
+            'quantidade' => 2,
+            'desconto' => 0,
+        ]);
+
+        $this->assertInstanceOf(VendaItem::class, $vendaItem);
+        $this->assertSame('100.00', $vendaItem->preco_unitario);
+        $this->assertSame('14.00', $vendaItem->taxa_iva);
+        $this->assertSame('28.00', $vendaItem->valor_iva);
+        $this->assertSame('200.00', $vendaItem->subtotal);
+        $this->assertSame('228.00', $vendaItem->total);
+        $this->assertSame($venda->id, $vendaItem->venda->id);
+        $this->assertSame($produto->id, $vendaItem->produto->id);
+        $this->assertSame($vendaItem->id, $venda->itens()->firstOrFail()->id);
+        $this->assertSame($vendaItem->id, $produto->itens_venda()->firstOrFail()->id);
+        $this->assertTrue($service->getAll()->contains('id', $vendaItem->id));
+        $this->assertSame('200.00', $venda->fresh()->subtotal);
+        $this->assertSame('228.00', $venda->fresh()->total);
+
+        $produto->update(['preço_venda' => 120, 'IVA' => 20]);
+        $this->assertSame('100.00', $vendaItem->fresh()->preco_unitario);
+        $this->assertSame('14.00', $vendaItem->fresh()->taxa_iva);
+
+        $updatedItem = $service->update($vendaItem->id, ['quantidade' => 3]);
+        $this->assertSame(3, $updatedItem->quantidade);
+        $this->assertSame('360.00', $updatedItem->subtotal);
+        $this->assertSame('72.00', $updatedItem->valor_iva);
+        $this->assertSame('432.00', $updatedItem->total);
+        $this->assertSame('360.00', $venda->fresh()->subtotal);
+        $this->assertSame('432.00', $venda->fresh()->total);
+        $this->assertTrue($service->delete($vendaItem->id));
+        $this->assertDatabaseMissing('venda_itens', ['id' => $vendaItem->id]);
+        $this->assertSame('0.00', $venda->fresh()->subtotal);
+        $this->assertSame('0.00', $venda->fresh()->total);
+    }
+}

@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\VendasRequest;
+use App\Services\VendaServices;
+use Illuminate\Http\JsonResponse;
+use OpenApi\Attributes as OA;
+
+#[OA\Schema(
+    schema: 'Vendas',
+    type: 'object',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 1),
+        new OA\Property(
+            property: 'codigo_venda',
+            type: 'string',
+            example: 'VEN-550E8400-E29B-41D4-A716-446655440000',
+            description: 'Gerado automaticamente pelo backend.'
+        ),
+        new OA\Property(property: 'cliente_id', type: 'integer', nullable: true, example: 1),
+        new OA\Property(property: 'user_id', type: 'integer', nullable: true, example: 1),
+        new OA\Property(
+            property: 'subtotal',
+            type: 'number',
+            format: 'float',
+            example: 1000.00,
+            description: 'Calculado pelo backend com base nos itens da venda.'
+        ),
+        new OA\Property(
+            property: 'desconto_total',
+            type: 'number',
+            format: 'float',
+            example: 50.00,
+            description: 'Calculado pelo backend durante o processamento dos itens.'
+        ),
+        new OA\Property(
+            property: 'total_iva',
+            type: 'number',
+            format: 'float',
+            example: 140.00,
+            description: 'Calculado pelo backend com base no IVA dos itens.'
+        ),
+        new OA\Property(
+            property: 'total',
+            type: 'number',
+            format: 'float',
+            example: 1090.00,
+            description: 'Calculado pelo backend.'
+        ),
+        new OA\Property(
+            property: 'estado',
+            type: 'string',
+            enum: ['pendente', 'concluida', 'cancelada'],
+            example: 'pendente',
+            description: 'Inicializado como pendente pelo backend.'
+        ),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+    ]
+)]
+#[OA\Schema(
+    schema: 'CriarVendaRequest',
+    type: 'object',
+    description: 'Dados aceites ao iniciar uma venda. Os restantes campos são geridos pelo backend.',
+    properties: [
+        new OA\Property(
+            property: 'cliente_id',
+            type: 'integer',
+            nullable: true,
+            example: 1,
+            description: 'Identificador do cliente; opcional.'
+        ),
+    ]
+)]
+#[OA\Schema(
+    schema: 'ActualizarVendaRequest',
+    type: 'object',
+    description: 'Permite actualizar o cliente ou cancelar uma venda que ainda esteja pendente.',
+    properties: [
+        new OA\Property(
+            property: 'cliente_id',
+            type: 'integer',
+            nullable: true,
+            example: 1,
+            description: 'Identificador do cliente; opcional.'
+        ),
+        new OA\Property(
+            property: 'estado',
+            type: 'string',
+            enum: ['cancelada'],
+            description: 'Para cancelar uma venda pendente.'
+        ),
+    ]
+)]
+class VendasController extends Controller
+{
+    public function __construct(private VendaServices $vendasService) {}
+
+    #[OA\Get(
+        path: '/api/v1/vendas',
+        summary: 'Listar vendas',
+        description: 'Retorna todas as vendas registadas, da mais recente para a mais antiga.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Lista de vendas retornada com sucesso',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Lista de vendas realizadas'),
+                    new OA\Property(property: 'vendas', type: 'array', items: new OA\Items(ref: '#/components/schemas/Vendas')),
+                ])
+            ),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function index(): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'message' => 'Lista de vendas realizadas',
+            'vendas' => $this->vendasService->getAll(),
+        ]);
+    }
+
+    #[OA\Get(
+        path: '/api/v1/vendas/{id}',
+        summary: 'Consultar venda',
+        description: 'Retorna os dados da venda indicada.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Venda encontrada',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Dados da venda'),
+                    new OA\Property(property: 'venda', ref: '#/components/schemas/Vendas'),
+                ])
+            ),
+            new OA\Response(response: 404, description: 'Venda não encontrada'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function show(int $id): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'message' => 'Dados da venda',
+            'venda' => $this->vendasService->findOne($id),
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/v1/vendas',
+        summary: 'Registar venda',
+        description: 'Inicia uma venda pendente e associa-a ao utilizador autenticado. O cliente é opcional; o código, estado e valores da venda são geridos pelo backend.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        requestBody: new OA\RequestBody(
+            required: false,
+            content: new OA\JsonContent(ref: '#/components/schemas/CriarVendaRequest')
+        ),
+        responses: [
+            new OA\Response(
+                response: 201,
+                description: 'Venda registada com sucesso',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Venda registada com sucesso'),
+                    new OA\Property(property: 'venda', ref: '#/components/schemas/Vendas'),
+                ])
+            ),
+            new OA\Response(response: 422, description: 'Dados inválidos'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function store(VendasRequest $request): JsonResponse
+    {
+        $venda = $this->vendasService->create($request->validated());
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Venda registada com sucesso',
+            'venda' => $venda,
+        ], 201);
+    }
+
+    #[OA\Put(
+        path: '/api/v1/vendas/{id}',
+        summary: 'Actualizar venda',
+        description: 'Actualiza o cliente ou cancela uma venda pendente. Os valores comerciais são calculados pelo backend.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(ref: '#/components/schemas/ActualizarVendaRequest')
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Venda actualizada com sucesso',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Venda actualizada com sucesso'),
+                    new OA\Property(property: 'venda', ref: '#/components/schemas/Vendas'),
+                ])
+            ),
+            new OA\Response(response: 404, description: 'Venda não encontrada'),
+            new OA\Response(response: 422, description: 'Dados inválidos ou venda não pendente'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function update(VendasRequest $request, int $id): JsonResponse
+    {
+        $venda = $this->vendasService->update($id, $request->validated());
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Venda actualizada com sucesso',
+            'venda' => $venda,
+        ]);
+    }
+
+    #[OA\Post(
+        path: '/api/v1/vendas/{id}/concluir',
+        summary: 'Concluir venda',
+        description: 'Regista a saída de stock de todos os itens e conclui a venda numa única transacção.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(response: 200, description: 'Venda concluída com sucesso'),
+            new OA\Response(response: 404, description: 'Venda ou stock não encontrado'),
+            new OA\Response(response: 422, description: 'Venda sem itens, já concluída ou stock insuficiente'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function concluir(int $id): JsonResponse
+    {
+        $venda = $this->vendasService->concluirVenda($id);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Venda concluída com sucesso.',
+            'venda' => $venda,
+        ]);
+    }
+
+    #[OA\Delete(
+        path: '/api/v1/vendas/{id}',
+        summary: 'Eliminar venda',
+        description: 'Elimina a venda indicada.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Venda eliminada com sucesso',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Venda eliminada com sucesso'),
+                ])
+            ),
+            new OA\Response(response: 404, description: 'Venda não encontrada'),
+            new OA\Response(response: 422, description: 'Uma venda concluída não pode ser eliminada'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function destroy(int $id): JsonResponse
+    {
+        $this->vendasService->delete($id);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Venda eliminada com sucesso',
+        ]);
+    }
+}

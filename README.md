@@ -2,7 +2,7 @@
 
 ![Capa do BaobaFac API](/assets/BaobaFac_API.png)
 
-API REST em Laravel para gestão de dados comerciais, produtos e stock. O repositório contém autenticação por token, gestão de utilizadores e vários recursos de apoio à operação comercial. Apesar do âmbito do projecto, **não foi encontrada implementação de vendas ou emissão de facturas** nas rotas, modelos ou migrations actualmente existentes.
+API REST em Laravel para gestão de dados comerciais, vendas, produtos e stock. O repositório contém autenticação por token, gestão de utilizadores e vários recursos de apoio à operação comercial. A API inclui operações para vendas e respectivos itens; a emissão de facturas, pagamentos e relatórios não está implementada.
 
 > **Estado:** projecto em desenvolvimento. Consulte [Estado actual e próximos módulos](#estado-actual-e-próximos-módulos) antes de assumir que todos os fluxos estão prontos para produção.
 
@@ -146,10 +146,12 @@ Todas as rotas abaixo foram confirmadas em `routes/api.php` e no registo de rota
 | Stocks | `GET /api/v1/stocks`, `GET /api/v1/stocks/{stock}`, `POST /api/v1/stocks`, `PUT/PATCH /api/v1/stocks/{stock}`, `DELETE /api/v1/stocks/{stock}` | Leitura: `admin`, `gerente`; escrita: `admin` |
 | Movimentos de stock | `GET /api/v1/stock-moviments`, `GET /api/v1/stock-moviments/{stockMoviment}`, `POST /api/v1/stock-moviments` | Leitura: `admin`, `gerente`; registo: `admin` |
 | Unidades de medida | `GET /api/v1/unidades-medidas`, `GET /api/v1/unidades-medidas/{unidadeMedida}`, `POST /api/v1/unidades-medidas`, `PUT/PATCH /api/v1/unidades-medidas/{unidadeMedida}`, `DELETE /api/v1/unidades-medidas/{unidadeMedida}` | `admin` |
+| Vendas | `GET /api/v1/vendas`, `GET /api/v1/vendas/{id}`, `POST /api/v1/vendas`, `PUT /api/v1/vendas/{id}`, `DELETE /api/v1/vendas/{id}` | `admin`, `gerente`, `caixa` |
+| Itens de venda | `GET /api/v1/venda-itens`, `GET /api/v1/venda-itens/{id}`, `POST /api/v1/venda-itens`, `PUT/PATCH /api/v1/venda-itens/{id}`, `DELETE /api/v1/venda-itens/{id}` | `admin`, `gerente`, `caixa` |
 
 `PUT` e `PATCH` são encaminhados para a mesma acção de actualização nos recursos em que ambos estão registados. Os pedidos `PATCH` permitem actualizações parciais nos FormRequests que definem regras condicionais para esse método.
 
-Não foram encontradas rotas de vendas, facturas, pagamentos ou relatórios.
+Os itens de venda referenciam uma venda e um produto existentes. A quantidade deve ser pelo menos 1; valores monetários e taxas não podem ser negativos e aceitam até duas casas decimais.
 
 ## Exemplos de utilização
 
@@ -183,6 +185,28 @@ TOKEN="<TOKEN_RECEBIDO_NO_LOGIN>"
 curl "$BASE_URL/api/v1/me" \
   -H "Accept: application/json" \
   -H "Authorization: Bearer $TOKEN"
+```
+
+### Registar um item de venda
+
+O pedido deve indicar uma venda e um produto existentes, além da quantidade e dos valores do item. A rota requer o papel `admin`, `gerente` ou `caixa`.
+
+```bash
+curl -X POST "$BASE_URL/api/v1/venda-itens" \
+  -H "Accept: application/json" \
+  -H "Content-Type: application/json" \
+  -H "Authorization: ******" \
+  -d '{
+    "venda_id": 1,
+    "produto_id": 1,
+    "quantidade": 2,
+    "preco_unitario": 100.00,
+    "desconto": 0.00,
+    "taxa_iva": 14.00,
+    "valor_iva": 28.00,
+    "subtotal": 200.00,
+    "total": 228.00
+  }'
 ```
 
 ### Criar uma categoria
@@ -245,7 +269,7 @@ Depois de instalar as dependências e iniciar a aplicação, gere os ficheiros O
 php artisan l5-swagger:generate
 ```
 
-A configuração define `storage/api-docs` como destino dos documentos gerados e usa JSON por predefinição. As anotações encontradas cobrem operações de autenticação e movimentos de stock; **não foi confirmada documentação OpenAPI para todos os endpoints**. A geração deve ser executada no ambiente local para confirmar que as anotações actuais são válidas.
+A configuração define `storage/api-docs` como destino dos documentos gerados e usa JSON por predefinição. As operações de vendas e itens de venda também estão descritas com anotações OpenAPI. A geração deve ser executada no ambiente local para confirmar que todas as anotações actuais são válidas.
 
 ## Arquitectura
 
@@ -265,6 +289,7 @@ Relações Eloquent confirmadas:
 - uma categoria tem vários produtos;
 - uma unidade de medida tem vários produtos;
 - um produto pertence a uma categoria e a uma unidade de medida, e tem um stock;
+- uma venda tem vários itens de venda; cada item pertence a uma venda e a um produto;
 - um stock pertence a um produto e tem vários movimentos;
 - um movimento pertence a um stock.
 
@@ -303,7 +328,7 @@ Os testes encontrados cobrem autenticação e tokens, recuperação de palavra-p
 ### Funcionalidades presentes no código
 
 - Login e utilização de tokens Sanctum, consulta do utilizador autenticado, logout e renovação de token.
-- Operações de gestão para utilizadores, categorias, produtos, clientes, stocks, movimentos de stock e unidades de medida.
+- Operações de gestão para utilizadores, categorias, produtos, clientes, vendas e itens de venda, stocks, movimentos de stock e unidades de medida.
 - Consulta, criação e actualização da empresa.
 - Papéis e permissões definidos via Spatie Laravel Permission, com middleware por papel nas rotas.
 - Validação de pedidos através de FormRequests em vários módulos.
@@ -318,7 +343,7 @@ Os testes encontrados cobrem autenticação e tokens, recuperação de palavra-p
 
 ### Módulos não implementados nas rotas/modelos actuais
 
-Não foram encontrados endpoints, models ou migrations para vendas, facturas, pagamentos ou relatórios. Há referências comentadas a alguns destes conceitos no seeder de papéis, mas isso não constitui implementação nem compromisso de roadmap. A prioridade e o âmbito desses módulos devem ser definidos pela equipa.
+Não foram encontrados endpoints, models ou migrations para emissão de facturas, pagamentos ou relatórios. A API de vendas e itens de venda regista e gere os respectivos dados, mas não executa esses fluxos adicionais. A prioridade e o âmbito dos módulos em falta devem ser definidos pela equipa.
 
 ## Pontos a validar manualmente
 

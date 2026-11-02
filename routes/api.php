@@ -9,6 +9,8 @@ use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockMovimentController;
 use App\Http\Controllers\UnidadeMedidaController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\VendaItensController;
+use App\Http\Controllers\VendasController;
 use App\Models\Empresa;
 use Illuminate\Support\Facades\Route;
 
@@ -91,5 +93,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update'])->middleware('role:admin');
     Route::patch('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'update'])->middleware('role:admin');
     Route::delete('/unidades-medidas/{unidadeMedida}', [UnidadeMedidaController::class, 'destroy'])->middleware('role:admin');
+
+    //Rotas de vendas
+    Route::get('/vendas', [VendasController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/vendas/{id}', [VendasController::class, 'show'])->middleware('role:admin|gerente|caixa');
+    Route::post('/vendas', [VendasController::class, 'store'])->middleware('role:admin|gerente|caixa');
+    Route::post('/vendas/{id}/concluir', [VendasController::class, 'concluir'])->middleware('role:admin|gerente|caixa');
+    Route::put('/vendas/{id}', [VendasController::class, 'update'])->middleware('role:admin|gerente|caixa');
+    Route::delete('/vendas/{id}', [VendasController::class, 'destroy'])->middleware('role:admin|gerente|caixa');
+
+    // Rotas de itens de venda.
+    Route::get('/venda-itens', [VendaItensController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/venda-itens/{id}', [VendaItensController::class, 'show'])->middleware('role:admin|gerente|caixa');
+    Route::post('/venda-itens', [VendaItensController::class, 'store'])->middleware('role:admin|gerente|caixa');
+    Route::put('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
+    Route::patch('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
+    Route::delete('/venda-itens/{id}', [VendaItensController::class, 'destroy'])->middleware('role:admin|gerente|caixa');
 });
   });

@@ -55,8 +55,8 @@ class StockMovimentServices
                 'quantidade' => $quantidade,
                 'saldo_anterior' => $saldoAnterior,
                 'saldo_posterior' => $saldoPosterior,
-                'motivo' => $data['motivo'] ?? null,
-            ]);
+                'motivo' => $data['motivo'] ?? null,                                                                                                                                                                                                                                                                 
+            ]);                               
         });
-    }
+    }                                                                                                                                                                                                                                                                                             
 }
