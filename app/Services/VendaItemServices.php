@@ -130,6 +130,8 @@ class VendaItemServices
     /**
      * @return array{
      *     produto_id: int,
+     *     descricao_produto: string,
+     *     codigo_produto: string,
      *     quantidade: int,
      *     preco_unitario: string,
      *     desconto: string,
@@ -187,6 +189,8 @@ class VendaItemServices
 
         return [
             'produto_id' => $produto->id,
+            'descricao_produto' => $produto->nome,
+            'codigo_produto' => $produto->codigo_produto,
             'quantidade' => $quantidade,
             'preco_unitario' => $this->formatarCentimos($precoUnitarioCentimos),
             'desconto' => $this->formatarCentimos($descontoPontosBase),

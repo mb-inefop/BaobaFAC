@@ -1347,6 +1347,305 @@
                 ]
             }
         },
+        "/api/v1/facturas/{factura}/itens": {
+            "get": {
+                "tags": [
+                    "Facturas"
+                ],
+                "summary": "Consultar itens da factura",
+                "description": "Retorna os itens imutáveis associados à factura.",
+                "operationId": "95f47c63888f7fd1f24aac502d9cd026",
+                "parameters": [
+                    {
+                        "name": "factura",
+                        "in": "path",
+                        "description": "ID da factura, código da factura (codigo_factura) ou ID da venda associada.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "FAC-550E8400-E29B-41D4-A716-446655440000"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Itens da factura",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "itens": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/FacturaItem"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Sem autorização"
+                    },
+                    "404": {
+                        "description": "Factura não encontrada"
+                    },
+                    "500": {
+                        "description": "Erro interno ao consultar itens"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/facturas": {
+            "get": {
+                "tags": [
+                    "Facturas"
+                ],
+                "summary": "Listar facturas",
+                "description": "Lista as facturas emitidas e os respectivos itens históricos.",
+                "operationId": "cf3432e20112398cef53a488f4401c39",
+                "responses": {
+                    "200": {
+                        "description": "Lista de facturas",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "facturas": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Factura"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Sem autorização"
+                    },
+                    "500": {
+                        "description": "Erro interno ao consultar facturas"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Facturas"
+                ],
+                "summary": "Emitir factura",
+                "description": "Emite uma factura para uma venda concluída. A factura e os seus itens são criados numa única transacção.",
+                "operationId": "b0257d149a1fbc92ad78f2141538c8f5",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/FacturaEmitirRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Factura emitida",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Factura emitida com sucesso."
+                                        },
+                                        "factura": {
+                                            "$ref": "#/components/schemas/Factura"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Sem autorização"
+                    },
+                    "404": {
+                        "description": "Venda ou empresa não encontrada"
+                    },
+                    "409": {
+                        "description": "A venda já possui uma factura"
+                    },
+                    "422": {
+                        "description": "Dados inválidos, venda não concluída, venda sem itens ou dados da empresa incompletos"
+                    },
+                    "500": {
+                        "description": "Erro interno durante a emissão; a transacção é revertida"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/facturas/{factura}": {
+            "get": {
+                "tags": [
+                    "Facturas"
+                ],
+                "summary": "Consultar factura",
+                "description": "Consulta uma factura e os itens copiados no momento da emissão.",
+                "operationId": "73191c2dc011c7853eda509ef59673ca",
+                "parameters": [
+                    {
+                        "name": "factura",
+                        "in": "path",
+                        "description": "ID da factura, código da factura (codigo_factura) ou ID da venda associada.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "FAC-550E8400-E29B-41D4-A716-446655440000"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Factura encontrada",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "factura": {
+                                            "$ref": "#/components/schemas/Factura"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Sem autorização"
+                    },
+                    "404": {
+                        "description": "Factura não encontrada"
+                    },
+                    "500": {
+                        "description": "Erro interno ao consultar factura"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/facturas/{factura}/pdf": {
+            "get": {
+                "tags": [
+                    "Facturas"
+                ],
+                "summary": "Visualizar ou descarregar factura PDF",
+                "description": "Gera um PDF a partir dos dados persistidos da factura. Use download=true para descarregar; por omissão, o PDF é apresentado no browser.",
+                "operationId": "8c7e995a696cc03c8a36c49deefbb2a4",
+                "parameters": [
+                    {
+                        "name": "factura",
+                        "in": "path",
+                        "description": "ID da factura, código da factura (codigo_factura) ou ID da venda associada.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "FAC-550E8400-E29B-41D4-A716-446655440000"
+                        }
+                    },
+                    {
+                        "name": "download",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        },
+                        "example": false
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Documento PDF da factura retornado com sucesso.",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    },
+                    "403": {
+                        "description": "Sem autorização"
+                    },
+                    "404": {
+                        "description": "Factura não encontrada"
+                    },
+                    "500": {
+                        "description": "Erro interno ao gerar o PDF"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/produtos": {
             "get": {
                 "tags": [
@@ -3438,6 +3737,178 @@
                 },
                 "type": "object"
             },
+            "FacturaItem": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "factura_id": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "venda_item_id": {
+                        "type": "integer",
+                        "example": 10
+                    },
+                    "descricao": {
+                        "type": "string",
+                        "example": "Produto Exemplo"
+                    },
+                    "codigo_produto": {
+                        "type": "string",
+                        "example": "PRD-001",
+                        "nullable": true
+                    },
+                    "quantidade": {
+                        "type": "string",
+                        "example": "2.000"
+                    },
+                    "preco_unitario": {
+                        "type": "string",
+                        "example": "100.00"
+                    },
+                    "desconto": {
+                        "description": "Percentagem de desconto copiada do item da venda.",
+                        "type": "string",
+                        "example": "10.00"
+                    },
+                    "taxa_iva": {
+                        "type": "string",
+                        "example": "14.00"
+                    },
+                    "valor_iva": {
+                        "type": "string",
+                        "example": "25.20"
+                    },
+                    "subtotal": {
+                        "type": "string",
+                        "example": "200.00"
+                    },
+                    "total": {
+                        "type": "string",
+                        "example": "205.20"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "Factura": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "venda_id": {
+                        "type": "integer",
+                        "example": 12
+                    },
+                    "codigo_factura": {
+                        "type": "string",
+                        "example": "FAC-550E8400-E29B-41D4-A716-446655440000"
+                    },
+                    "data_emissao": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "empresa_nome": {
+                        "type": "string",
+                        "example": "BaobaFac Comercial"
+                    },
+                    "empresa_nif": {
+                        "type": "string",
+                        "example": "5000000000"
+                    },
+                    "empresa_endereco": {
+                        "type": "string",
+                        "example": "Luanda"
+                    },
+                    "empresa_email": {
+                        "type": "string",
+                        "format": "email",
+                        "nullable": true
+                    },
+                    "empresa_telefone": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "cliente_id": {
+                        "type": "integer",
+                        "example": 4,
+                        "nullable": true
+                    },
+                    "cliente_nome": {
+                        "type": "string",
+                        "example": "Cliente Exemplo",
+                        "nullable": true
+                    },
+                    "cliente_nif": {
+                        "type": "string",
+                        "example": "5412345678",
+                        "nullable": true
+                    },
+                    "cliente_endereco": {
+                        "type": "string",
+                        "example": "Talatona",
+                        "nullable": true
+                    },
+                    "subtotal": {
+                        "type": "string",
+                        "example": "200.00"
+                    },
+                    "desconto_total": {
+                        "type": "string",
+                        "example": "20.00"
+                    },
+                    "total_iva": {
+                        "type": "string",
+                        "example": "25.20"
+                    },
+                    "total": {
+                        "type": "string",
+                        "example": "205.20"
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "emitida"
+                    },
+                    "itens": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FacturaItem"
+                        }
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "FacturaEmitirRequest": {
+                "required": [
+                    "venda_id"
+                ],
+                "properties": {
+                    "venda_id": {
+                        "type": "integer",
+                        "example": 12,
+                        "minimum": 1
+                    }
+                },
+                "type": "object"
+            },
             "Produto": {
                 "title": "Produto",
                 "description": "Schema de um produto do sistema de facturação",
@@ -3837,6 +4308,16 @@
                         "type": "integer",
                         "example": 1
                     },
+                    "descricao_produto": {
+                        "type": "string",
+                        "example": "Produto Exemplo",
+                        "nullable": true
+                    },
+                    "codigo_produto": {
+                        "type": "string",
+                        "example": "PRD-001",
+                        "nullable": true
+                    },
                     "quantidade": {
                         "type": "integer",
                         "example": 2
@@ -4087,6 +4568,10 @@
         {
             "name": "Empresa",
             "description": "Empresa"
+        },
+        {
+            "name": "Facturas",
+            "description": "Facturas"
         },
         {
             "name": "Produtos",

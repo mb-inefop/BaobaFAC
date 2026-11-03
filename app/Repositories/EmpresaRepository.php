@@ -10,6 +10,12 @@ class EmpresaRepository
     {
         return Empresa::findOrFail($id);
     }
+
+    public function getEmpresaPrincipal(): Empresa
+    {
+        return Empresa::query()->orderBy('id')->firstOrFail();
+    }
+
     public function create(array $data): Empresa
     {
         return Empresa::create($data);    

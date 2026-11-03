@@ -81,6 +81,8 @@ class VendaPricingTest extends TestCase
         ])
             ->assertCreated()
             ->assertJsonPath('venda_item.preco_unitario', '100.00')
+            ->assertJsonPath('venda_item.descricao_produto', $produto->nome)
+            ->assertJsonPath('venda_item.codigo_produto', $produto->codigo_produto)
             ->assertJsonPath('venda_item.desconto', '10.00')
             ->assertJsonPath('venda_item.taxa_iva', '14.00')
             ->assertJsonPath('venda_item.subtotal', '200.00')
@@ -99,6 +101,8 @@ class VendaPricingTest extends TestCase
         $produto->update(['preço_venda' => 150, 'IVA' => 20]);
         $this->assertDatabaseHas('venda_itens', [
             'id' => $itemId,
+            'descricao_produto' => $produto->nome,
+            'codigo_produto' => $produto->codigo_produto,
             'preco_unitario' => '100.00',
             'taxa_iva' => '14.00',
             'valor_iva' => '25.20',

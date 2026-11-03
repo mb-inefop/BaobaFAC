@@ -14,6 +14,8 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'id', type: 'integer', example: 1),
         new OA\Property(property: 'venda_id', type: 'integer', example: 1),
         new OA\Property(property: 'produto_id', type: 'integer', example: 1),
+        new OA\Property(property: 'descricao_produto', type: 'string', nullable: true, example: 'Produto Exemplo'),
+        new OA\Property(property: 'codigo_produto', type: 'string', nullable: true, example: 'PRD-001'),
         new OA\Property(property: 'quantidade', type: 'integer', example: 2),
         new OA\Property(property: 'preco_unitario', type: 'number', format: 'float', example: 100.00),
         new OA\Property(property: 'desconto', type: 'number', format: 'float', example: 10.00, description: 'Percentagem de desconto informada pelo operador.'),

@@ -4,6 +4,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\EmpresaController;
+use App\Http\Controllers\FacturaItensController;
+use App\Http\Controllers\FacturasController;
 use App\Http\Controllers\ProdutosController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockMovimentController;
@@ -11,7 +13,6 @@ use App\Http\Controllers\UnidadeMedidaController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VendaItensController;
 use App\Http\Controllers\VendasController;
-use App\Models\Empresa;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function () {
@@ -109,5 +110,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
     Route::patch('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
     Route::delete('/venda-itens/{id}', [VendaItensController::class, 'destroy'])->middleware('role:admin|gerente|caixa');
-});
+
+
+    // Facturas e itens emitidos são imutáveis.
+    Route::post('/facturas', [FacturasController::class, 'store'])->middleware('role:admin|gerente|caixa');
+    Route::get('/facturas', [FacturasController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/facturas/{factura}', [FacturasController::class, 'show'])->middleware('role:admin|gerente|caixa');
+    Route::get('/facturas/{factura}/itens', [FacturaItensController::class, 'index'])->middleware('role:admin|gerente|caixa');
+    Route::get('/facturas/{factura}/pdf', [FacturasController::class, 'pdf'])->middleware('role:admin|gerente|caixa');
+
+
+
+    });
   });

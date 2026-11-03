@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'venda_id',
     'produto_id',
+    'descricao_produto',
+    'codigo_produto',
     'quantidade',
     'preco_unitario',
     'desconto',
