@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Models\MetodoPagamento;
+use App\Models\Pagamento;
+use App\Models\vendas;
+use Illuminate\Database\Eloquent\Collection;
+
+class PagamentoRepository
+{
+    public function getAll(): Collection
+    {
+        return Pagamento::query()
+            ->with(['venda', 'metodoPagamento', 'registradoPor', 'confirmadoPor'])
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function findOne(int $id): Pagamento
+    {
+        return Pagamento::query()
+            ->with(['venda', 'metodoPagamento', 'registradoPor', 'confirmadoPor'])
+            ->findOrFail($id);
+    }
+
+    public function findForUpdate(int $id): Pagamento
+    {
+        return Pagamento::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    public function forSale(int $vendaId): Collection
+    {
+        return Pagamento::query()
+            ->with(['metodoPagamento', 'registradoPor', 'confirmadoPor'])
+            ->where('venda_id', $vendaId)
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function confirmedForSale(int $vendaId): Collection
+    {
+        return Pagamento::query()
+            ->where('venda_id', $vendaId)
+            ->where('estado', 'confirmado')
+            ->get(['valor']);
+    }
+
+    public function activeMetodo(int $id): ?MetodoPagamento
+    {
+        return MetodoPagamento::query()
+            ->whereKey($id)
+            ->where('estado', 'activo')
+            ->first();
+    }
+
+    public function create(array $data): Pagamento
+    {
+        return Pagamento::create($data);
+    }
+
+    public function findSaleForUpdate(int $id): vendas
+    {
+        return vendas::query()->lockForUpdate()->findOrFail($id);
+    }
+
+    public function findSale(int $id): vendas
+    {
+        return vendas::query()->findOrFail($id);
+    }
+}

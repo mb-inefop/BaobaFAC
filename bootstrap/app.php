@@ -2,6 +2,7 @@
 
 use App\Exceptions\Business\FacturaJaEmitidaException;
 use App\Exceptions\Business\FacturaNaoEncontradaException;
+use App\Exceptions\Business\PagamentoNegocioException;
 use App\Exceptions\Business\ProdutoIndisponivelException;
 use App\Exceptions\Business\ProdutoNaoEncontradoException;
 use App\Exceptions\Business\StockInsuficienteException;
@@ -147,5 +148,17 @@ return Application::configure(basePath: dirname(__DIR__))
                 'status' => false,
                 'message' => $e->getMessage(),
             ], 409);
+        });
+
+        $exceptions->render(function (
+            PagamentoNegocioException $exception,
+            Request $request
+        ) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'status' => false,
+                    'message' => $exception->getMessage(),
+                ], 422);
+            }
         });
     })->create();

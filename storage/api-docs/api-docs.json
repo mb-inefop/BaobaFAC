@@ -1646,6 +1646,439 @@
                 ]
             }
         },
+        "/api/v1/metodos-pagamento": {
+            "get": {
+                "tags": [
+                    "Métodos de Pagamento"
+                ],
+                "summary": "Listar métodos de pagamento",
+                "operationId": "120aa51369d971b7b72f547efd3ee76d",
+                "responses": {
+                    "200": {
+                        "description": "Métodos de pagamento",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "metodos_pagamento": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/MetodoPagamento"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Métodos de Pagamento"
+                ],
+                "summary": "Criar método de pagamento",
+                "operationId": "9f16b7728bb9e7277d2a72935302f902",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MetodoPagamentoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Método criado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/metodos-pagamento/{metodo}": {
+            "get": {
+                "tags": [
+                    "Métodos de Pagamento"
+                ],
+                "summary": "Consultar método de pagamento",
+                "operationId": "03e1033c87055f8320906e647b1da30c",
+                "parameters": [
+                    {
+                        "name": "metodo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Método encontrado"
+                    },
+                    "404": {
+                        "description": "Método não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Métodos de Pagamento"
+                ],
+                "summary": "Actualizar método de pagamento",
+                "operationId": "da28198e6505f30b403e13401bcf7b8d",
+                "parameters": [
+                    {
+                        "name": "metodo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MetodoPagamentoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Método actualizado"
+                    },
+                    "404": {
+                        "description": "Método não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "patch": {
+                "tags": [
+                    "Métodos de Pagamento"
+                ],
+                "summary": "Actualizar parcialmente método de pagamento",
+                "operationId": "bfa30a799277743ffefd08a234f6a133",
+                "parameters": [
+                    {
+                        "name": "metodo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MetodoPagamentoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Método actualizado"
+                    },
+                    "404": {
+                        "description": "Método não encontrado"
+                    },
+                    "422": {
+                        "description": "Dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/vendas/{venda}/pagamentos": {
+            "get": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Consultar pagamentos de uma venda",
+                "operationId": "d80a668fb8ff08cf3171d434d1e6ce48",
+                "parameters": [
+                    {
+                        "name": "venda",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagamentos da venda"
+                    },
+                    "404": {
+                        "description": "Venda não encontrada"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Registar pagamento",
+                "description": "Pagamentos em dinheiro são confirmados imediatamente; os restantes métodos ficam pendentes.",
+                "operationId": "e59e5ff21a1e4a658efade04815e2130",
+                "parameters": [
+                    {
+                        "name": "venda",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PagamentoRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pagamento registado"
+                    },
+                    "404": {
+                        "description": "Venda não encontrada"
+                    },
+                    "422": {
+                        "description": "Pagamento não permitido ou dados inválidos"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/pagamentos": {
+            "get": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Listar pagamentos",
+                "operationId": "2469400c847a6e5769aac420ebb700ec",
+                "responses": {
+                    "200": {
+                        "description": "Lista de pagamentos",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "pagamentos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Pagamento"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/pagamentos/{pagamento}": {
+            "get": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Consultar pagamento",
+                "operationId": "b094095e63c68854a237bd427731df1e",
+                "parameters": [
+                    {
+                        "name": "pagamento",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagamento encontrado"
+                    },
+                    "404": {
+                        "description": "Pagamento não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/pagamentos/{pagamento}/confirmar": {
+            "post": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Confirmar pagamento",
+                "description": "Confirma um pagamento pendente se ainda não ultrapassar o saldo em dívida.",
+                "operationId": "eae44396bdddb49ffed5a8ccaa3e31ff",
+                "parameters": [
+                    {
+                        "name": "pagamento",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagamento confirmado"
+                    },
+                    "404": {
+                        "description": "Pagamento não encontrado"
+                    },
+                    "422": {
+                        "description": "Pagamento já confirmado ou saldo insuficiente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/vendas/{venda}/situacao-financeira": {
+            "get": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Consultar situação financeira de uma venda",
+                "operationId": "07231c1ea8dae159d1f7c19ae811f725",
+                "parameters": [
+                    {
+                        "name": "venda",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Situação financeira calculada com pagamentos confirmados"
+                    },
+                    "404": {
+                        "description": "Venda não encontrada"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/produtos": {
             "get": {
                 "tags": [
@@ -3909,6 +4342,154 @@
                 },
                 "type": "object"
             },
+            "MetodoPagamento": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "nome": {
+                        "type": "string",
+                        "example": "Dinheiro"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "example": "dinheiro"
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "activo",
+                        "enum": [
+                            "activo",
+                            "inactivo"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "MetodoPagamentoRequest": {
+                "required": [
+                    "nome",
+                    "codigo",
+                    "estado"
+                ],
+                "properties": {
+                    "nome": {
+                        "type": "string",
+                        "example": "Dinheiro"
+                    },
+                    "codigo": {
+                        "type": "string",
+                        "example": "dinheiro"
+                    },
+                    "estado": {
+                        "type": "string",
+                        "example": "activo",
+                        "enum": [
+                            "activo",
+                            "inactivo"
+                        ]
+                    }
+                },
+                "type": "object"
+            },
+            "Pagamento": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "venda_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "metodo_pagamento_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "codigo_pagamento": {
+                        "type": "string",
+                        "example": "PAG-550E8400-E29B-41D4-A716-446655440000"
+                    },
+                    "valor": {
+                        "type": "string",
+                        "example": "100.00"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "estado": {
+                        "type": "string",
+                        "enum": [
+                            "pendente",
+                            "confirmado",
+                            "cancelado"
+                        ]
+                    },
+                    "observacoes": {
+                        "type": "string",
+                        "nullable": true
+                    },
+                    "registrado_por": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "confirmado_por": {
+                        "type": "integer",
+                        "nullable": true
+                    },
+                    "confirmado_em": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "PagamentoRequest": {
+                "required": [
+                    "metodo_pagamento_id",
+                    "valor"
+                ],
+                "properties": {
+                    "metodo_pagamento_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "valor": {
+                        "description": "Valor decimal como string, com no máximo duas casas decimais.",
+                        "type": "string",
+                        "example": "100.00"
+                    },
+                    "referencia": {
+                        "type": "string",
+                        "example": "TRX-123",
+                        "nullable": true
+                    },
+                    "observacoes": {
+                        "type": "string",
+                        "nullable": true
+                    }
+                },
+                "type": "object"
+            },
             "Produto": {
                 "title": "Produto",
                 "description": "Schema de um produto do sistema de facturação",
@@ -4555,51 +5136,59 @@
     "tags": [
         {
             "name": "Autenticação",
-            "description": "Autenticação"
-        },
-        {
-            "name": "Categorias",
-            "description": "Categorias"
-        },
-        {
-            "name": "Clientes",
-            "description": "Clientes"
-        },
-        {
-            "name": "Empresa",
-            "description": "Empresa"
-        },
-        {
-            "name": "Facturas",
-            "description": "Facturas"
-        },
-        {
-            "name": "Produtos",
-            "description": "Produtos"
-        },
-        {
-            "name": "Stocks",
-            "description": "Stocks"
-        },
-        {
-            "name": "Movimentos de stock",
-            "description": "Movimentos de stock"
-        },
-        {
-            "name": "Unidades de medida",
-            "description": "Unidades de medida"
+            "description": "Login, recuperação de palavra-passe e sessão"
         },
         {
             "name": "Utilizadores",
-            "description": "Utilizadores"
+            "description": "Gestão dos utilizadores do sistema"
         },
         {
-            "name": "Itens de venda",
-            "description": "Itens de venda"
+            "name": "Clientes",
+            "description": "Gestão dos clientes"
+        },
+        {
+            "name": "Empresa",
+            "description": "Configuração e consulta da empresa"
+        },
+        {
+            "name": "Categorias",
+            "description": "Gestão das categorias de produtos"
+        },
+        {
+            "name": "Unidades de medida",
+            "description": "Gestão das unidades de medida"
+        },
+        {
+            "name": "Produtos",
+            "description": "Gestão dos produtos"
+        },
+        {
+            "name": "Stocks",
+            "description": "Gestão dos stocks"
+        },
+        {
+            "name": "Movimentos de stock",
+            "description": "Consulta e registo dos movimentos de stock"
         },
         {
             "name": "Vendas",
-            "description": "Vendas"
+            "description": "Registo e gestão das vendas"
+        },
+        {
+            "name": "Itens de venda",
+            "description": "Gestão dos itens das vendas"
+        },
+        {
+            "name": "Métodos de Pagamento",
+            "description": "Gestão dos métodos de pagamento disponíveis"
+        },
+        {
+            "name": "Pagamentos",
+            "description": "Operações e situação financeira dos pagamentos"
+        },
+        {
+            "name": "Facturas",
+            "description": "Emissão e consulta de facturas"
         }
     ]
 }

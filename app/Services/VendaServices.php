@@ -29,7 +29,7 @@ class VendaServices
     {
         return $this->vendaRepository->findOne($id);
     }
-
+    
     public function create(array $data): vendas
     {
         return DB::transaction(function () use ($data): vendas {

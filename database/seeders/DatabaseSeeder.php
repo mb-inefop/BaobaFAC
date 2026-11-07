@@ -24,6 +24,7 @@ class DatabaseSeeder extends Seeder
             CategoriaSeeder::class,
             ProdutoSeeder::class,
             StockSeeder::class,
+            MetodoPagamentoSeeder::class,
         ]);
     }
 }

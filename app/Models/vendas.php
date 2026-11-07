@@ -37,4 +37,9 @@ class vendas extends Model
     {
         return $this->hasOne(Factura::class, 'venda_id');
     }
+
+    public function pagamentos(): HasMany
+    {
+        return $this->hasMany(Pagamento::class, 'venda_id');
+    }
 }
