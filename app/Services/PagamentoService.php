@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\Business\PagamentoNegocioException;
 use App\Models\Pagamento;
 use App\Repositories\PagamentoRepository;
+use App\Repositories\VendaRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -12,7 +13,9 @@ use Illuminate\Support\Str;
 
 class PagamentoService
 {
-    public function __construct(private PagamentoRepository $pagamentoRepository) {}
+    public function __construct(
+        private PagamentoRepository $pagamentoRepository,
+        private VendaRepository $vendaRepository) {}
 
     public function getAll(): Collection
     {
@@ -52,7 +55,7 @@ class PagamentoService
     public function create(int $vendaId, array $data): Pagamento
     {
         return DB::transaction(function () use ($vendaId, $data): Pagamento {
-            $venda = $this->pagamentoRepository->findSaleForUpdate($vendaId);
+            $venda = $this->vendaRepository->findOneForUpdate($vendaId);
 
             if ($venda->estado !== 'concluida') {
                 throw new PagamentoNegocioException(
@@ -76,19 +79,24 @@ class PagamentoService
             $total = $this->toCents((string) $venda->total);
             $recebido = $this->confirmedAmountInCents($venda->id);
 
+            if ($recebido >= $total) {
+                throw new PagamentoNegocioException(
+                    'Não é possível registar pagamentos em vendas já pagas.'
+                );
+            }
+
             if ($valor > $total - $recebido) {
                 throw new PagamentoNegocioException(
                     'O valor do pagamento é superior ao valor ainda em dívida.'
                 );
             }
-
             $confirmado = $metodo->codigo === 'dinheiro';
             $pagamento = $this->pagamentoRepository->create([
                 'venda_id' => $venda->id,
                 'metodo_pagamento_id' => $metodo->id,
                 'codigo_pagamento' => 'PAG-'.Str::upper((string) Str::ulid()),
                 'valor' => $data['valor'],
-                'referencia' => $data['referencia'] ?? null,
+                'referencia' => $data['referencia'] ?? null, //TRX, MCE, TPA, DEP, CSH
                 'estado' => $confirmado ? 'confirmado' : 'pendente',
                 'observacoes' => $data['observacoes'] ?? null,
                 'registrado_por' => Auth::id(),

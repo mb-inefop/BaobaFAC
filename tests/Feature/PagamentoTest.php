@@ -49,6 +49,20 @@ class PagamentoTest extends TestCase
         ]);
     }
 
+    public function test_electronic_payment_can_be_registered_as_the_first_payment_for_a_sale(): void
+    {
+        $this->authenticateAsCashier();
+        $venda = $this->createSale('100.00');
+        $electronico = $this->createMetodo('electronico');
+
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $electronico->id,
+            'valor' => '30.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'pendente')
+            ->assertJsonPath('pagamento.metodo_pagamento_id', $electronico->id);
+    }
+
     public function test_payments_are_only_allowed_for_completed_sales_and_must_not_exceed_balance(): void
     {
         $this->authenticateAsCashier();
