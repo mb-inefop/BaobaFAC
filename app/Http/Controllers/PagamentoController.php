@@ -71,7 +71,7 @@ class PagamentoController extends Controller
         ]);
     }
 
-    #[OA\Post(path: '/api/v1/pagamentos/{pagamento}/confirmar', summary: 'Confirmar pagamento', description: 'Confirma um pagamento pendente se ainda não ultrapassar o saldo em dívida.', security: [['bearerAuth' => []]], tags: ['Pagamentos'], parameters: [new OA\Parameter(name: 'pagamento', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Pagamento confirmado'), new OA\Response(response: 404, description: 'Pagamento não encontrado'), new OA\Response(response: 422, description: 'Pagamento já confirmado ou saldo insuficiente'), new OA\Response(response: 401, description: 'Não autenticado')])]
+    #[OA\Post(path: '/api/v1/pagamentos/{pagamento}/confirmar', summary: 'Confirmar pagamento', description: 'Confirma um pagamento pendente usando o ID do registo de pagamento (pagamento.id), desde que a venda esteja concluída e o saldo seja suficiente. Não usar o ID do método de pagamento nem o ID da venda.', security: [['bearerAuth' => []]], tags: ['Pagamentos'], parameters: [new OA\Parameter(name: 'pagamento', in: 'path', required: true, description: 'ID do registo de pagamento devolvido ao registar o pagamento.', schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Pagamento confirmado'), new OA\Response(response: 404, description: 'Pagamento não encontrado'), new OA\Response(response: 422, description: 'Pagamento não pendente, venda não concluída ou saldo insuficiente'), new OA\Response(response: 401, description: 'Não autenticado')])]
     public function confirm(int $pagamento): JsonResponse
     {
         return response()->json([

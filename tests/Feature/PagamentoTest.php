@@ -63,6 +63,25 @@ class PagamentoTest extends TestCase
             ->assertJsonPath('pagamento.metodo_pagamento_id', $electronico->id);
     }
 
+    public function test_electronic_payment_can_be_confirmed_using_its_payment_id(): void
+    {
+        $this->authenticateAsCashier();
+        $venda = $this->createSale('100.00');
+        $electronico = $this->createMetodo('electronico');
+
+        $pagamentoId = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $electronico->id,
+            'valor' => '30.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'pendente')
+            ->json('pagamento.id');
+
+        $this->postJson("/api/v1/pagamentos/{$pagamentoId}/confirmar")
+            ->assertOk()
+            ->assertJsonPath('pagamento.id', $pagamentoId)
+            ->assertJsonPath('pagamento.estado', 'confirmado');
+    }
+
     public function test_payments_are_only_allowed_for_completed_sales_and_must_not_exceed_balance(): void
     {
         $this->authenticateAsCashier();

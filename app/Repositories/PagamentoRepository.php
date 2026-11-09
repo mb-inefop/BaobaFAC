@@ -68,4 +68,7 @@ class PagamentoRepository
     {
         return vendas::query()->findOrFail($id);
     }
+
+  
+
 }
