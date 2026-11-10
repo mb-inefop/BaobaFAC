@@ -26,6 +26,8 @@ class PagamentoTest extends TestCase
             'valor' => '25.50',
         ])->assertCreated()
             ->assertJsonPath('pagamento.estado', 'confirmado')
+            ->assertJsonPath('pagamento.valor_recebido', '25.50')
+            ->assertJsonPath('pagamento.troco', '0.00')
             ->assertJsonPath('pagamento.confirmado_por', $user->id);
 
         $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
@@ -61,6 +63,38 @@ class PagamentoTest extends TestCase
         ])->assertCreated()
             ->assertJsonPath('pagamento.estado', 'pendente')
             ->assertJsonPath('pagamento.metodo_pagamento_id', $electronico->id);
+    }
+
+    public function test_cash_payment_persists_change_and_uses_method_code_not_fixed_id(): void
+    {
+        $this->authenticateAsCashier();
+        $electronico = $this->createMetodo('electronico');
+        $dinheiro = $this->createMetodo('dinheiro');
+        $venda = $this->createSale('100.00');
+
+        $this->assertSame(1, $electronico->id);
+        $this->assertSame(2, $dinheiro->id);
+
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $electronico->id,
+            'valor' => '120.00',
+        ])->assertUnprocessable();
+
+        $response = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $dinheiro->id,
+            'valor' => '120.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.valor', '100.00')
+            ->assertJsonPath('pagamento.valor_recebido', '120.00')
+            ->assertJsonPath('pagamento.troco', '20.00')
+            ->assertJsonPath('pagamento.estado', 'confirmado');
+
+        $this->assertDatabaseHas('pagamentos', [
+            'id' => $response->json('pagamento.id'),
+            'valor' => '100.00',
+            'valor_recebido' => '120.00',
+            'troco' => '20.00',
+        ]);
     }
 
     public function test_electronic_payment_can_be_confirmed_using_its_payment_id(): void

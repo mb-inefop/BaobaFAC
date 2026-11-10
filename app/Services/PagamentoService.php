@@ -72,8 +72,8 @@ class PagamentoService
                 );
             }
 
-            $valor = $this->toCents($data['valor']);
-            if ($valor <= 0) {
+            $valorRecebido = $this->toCents((string) $data['valor']);
+            if ($valorRecebido <= 0) {
                 throw new PagamentoNegocioException('O valor do pagamento deve ser superior a zero.');
             }
 
@@ -83,21 +83,16 @@ class PagamentoService
 
             $valorEmDivida = $total - $recebido;
 
-            $valorRecebido = $this->toCents((string) $data['valor']);
-
             if ($valorEmDivida <= 0) {
                 throw new PagamentoNegocioException(
                     'Não é possível registar pagamentos em vendas já pagas.'
                 );
             }
 
-            if ($data['metodo_pagamento_id'] === 1) {
-
+            if ($metodo->codigo === 'dinheiro') {
                 $valorAplicado = min($valorRecebido, $valorEmDivida);
-
                 $troco = max(0, $valorRecebido - $valorEmDivida);
             } else {
-
                 if ($valorRecebido > $valorEmDivida) {
                     throw new PagamentoNegocioException(
                         'O valor do pagamento é superior ao valor ainda em dívida.'
@@ -108,15 +103,14 @@ class PagamentoService
                 $troco = 0;
             }
 
-            $data['valor'] = $this->fromCents($valorAplicado);
-            $data['troco'] = $this->fromCents($troco);
             $confirmado = $metodo->codigo === 'dinheiro';
             $pagamento = $this->pagamentoRepository->create([
                 'venda_id' => $venda->id,
                 'metodo_pagamento_id' => $metodo->id,
                 'codigo_pagamento' => 'PAG-' . Str::upper((string) Str::ulid()),
-                'valor' => $data['valor'],
-                'troco' => $data['troco'] ?? null,
+                'valor' => $this->fromCents($valorAplicado),
+                'troco' => $this->fromCents($troco),
+                'valor_recebido' => $this->fromCents($valorRecebido),
                 'referencia' => $data['referencia'] ?? null, //TRX, MCE, TPA, DEP, CSH
                 'estado' => $confirmado ? 'confirmado' : 'pendente',
                 'observacoes' => $data['observacoes'] ?? null,

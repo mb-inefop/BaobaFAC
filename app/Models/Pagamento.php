@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'metodo_pagamento_id',
     'codigo_pagamento',
     'valor',
+    'valor_recebido',
+    'troco',
     'referencia',
     'estado',
     'observacoes',
@@ -24,6 +26,8 @@ class Pagamento extends Model
     {
         return [
             'valor' => 'decimal:2',
+            'valor_recebido' => 'decimal:2',
+            'troco' => 'decimal:2',
             'confirmado_em' => 'datetime',
         ];
     }

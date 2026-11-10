@@ -16,7 +16,8 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'metodo_pagamento_id', type: 'integer', example: 1),
         new OA\Property(property: 'codigo_pagamento', type: 'string', example: 'PAG-550E8400-E29B-41D4-A716-446655440000'),
         new OA\Property(property: 'valor', type: 'string', example: '100.00'),
-        new OA\Property(property: 'troco', type: 'string', example: '100.00'),
+        new OA\Property(property: 'valor_recebido', type: 'string', example: '120.00'),
+        new OA\Property(property: 'troco', type: 'string', example: '10.00'),
         new OA\Property(property: 'referencia', type: 'string', nullable: true),
         new OA\Property(property: 'estado', type: 'string', enum: ['pendente', 'confirmado', 'cancelado']),
         new OA\Property(property: 'observacoes', type: 'string', nullable: true),
@@ -33,7 +34,7 @@ use OpenApi\Attributes as OA;
     required: ['metodo_pagamento_id', 'valor'],
     properties: [
         new OA\Property(property: 'metodo_pagamento_id', type: 'integer', example: 1),
-        new OA\Property(property: 'valor', type: 'string', example: '100.00', description: 'Valor decimal como string, com no máximo duas casas decimais.'),
+        new OA\Property(property: 'valor', type: 'string', example: '100.00', description: 'Valor entregue pelo cliente, como string decimal com no máximo duas casas. Numerário pode exceder a dívida; o excedente é registado como troco. Outros métodos não podem exceder o saldo em dívida.'),
         new OA\Property(property: 'referencia', type: 'string', nullable: true, example: 'TRX-123'),
         new OA\Property(property: 'observacoes', type: 'string', nullable: true),
     ]

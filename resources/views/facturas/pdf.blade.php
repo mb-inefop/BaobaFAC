@@ -207,8 +207,16 @@
             <td class="number">{{ $pagamento->referencia }}</td>
         </tr>
         <tr>
-            <td>Pagamentos realizados</td>
+            <td>Valor a Pagar</td>
             <td class="number">{{ number_format($pagamento->valor, 2, ',', '.') }} Kz</td>
+        </tr>
+        <tr>
+            <td>Valor Recebido</td>
+            <td class="number">{{ number_format($pagamento->valor_recebido, 2, ',', '.') }} Kz</td>
+        </tr>
+         <tr>
+            <td>Troco</td>
+            <td class="number">{{ number_format($pagamento->troco, 2, ',', '.') }} Kz</td>
         </tr>
         <tr class="grand-total">
             <td>Valor Pago</td>
