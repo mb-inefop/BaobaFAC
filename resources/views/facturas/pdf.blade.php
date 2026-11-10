@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt">
+
 <head>
     <meta charset="utf-8">
     <title>Factura {{ $factura->codigo_factura }}</title>
@@ -15,7 +16,9 @@
             line-height: 1.45;
         }
 
-        h1, h2, p {
+        h1,
+        h2,
+        p {
             margin: 0;
         }
 
@@ -72,7 +75,8 @@
             text-align: left;
         }
 
-        .items th, .items td {
+        .items th,
+        .items td {
             border: 1px solid #d6dde1;
             padding: 7px 6px;
         }
@@ -88,7 +92,7 @@
 
         .totals {
             margin-left: auto;
-            width: 44%;
+            width: 100%;
         }
 
         .totals td {
@@ -112,22 +116,20 @@
         }
     </style>
 </head>
+
 <body>
     <div class="header">
         <p class="company-name">{{ $factura->empresa_nome }}</p>
-        <p>NIF: {{ $factura->empresa_nif }}</p>
-        <p>{{ $factura->empresa_endereco }}</p>
-        @if ($factura->empresa_telefone)
-            <p>Telefone: {{ $factura->empresa_telefone }}</p>
-        @endif
+        <p>NO DO CONTRIBUENTE : {{ $factura->empresa_nif }}</p>
         @if ($factura->empresa_email)
-            <p>{{ $factura->empresa_email }}</p>
+        <p>{{ $factura->empresa_email }}</p>
         @endif
+        <p class="muted">N.º {{ $factura->codigo_factura }}</p>
+        <p class="muted">Data de emissão: {{ $factura->data_emissao->format('d/m/Y H:i') }}</p>
+
     </div>
 
-    <h1 class="invoice-title">FACTURA</h1>
-    <p class="muted">N.º {{ $factura->codigo_factura }}</p>
-    <p class="muted">Data de emissão: {{ $factura->data_emissao->format('d/m/Y H:i') }}</p>
+
 
     <table class="details">
         <tr>
@@ -135,10 +137,10 @@
                 <p class="section-title">Facturado a</p>
                 <p>{{ $factura->cliente_nome ?: 'Consumidor final' }}</p>
                 @if ($factura->cliente_nif)
-                    <p>NIF: {{ $factura->cliente_nif }}</p>
+                <p>NIF: {{ $factura->cliente_nif }}</p>
                 @endif
                 @if ($factura->cliente_endereco)
-                    <p>{{ $factura->cliente_endereco }}</p>
+                <p>{{ $factura->cliente_endereco }}</p>
                 @endif
             </td>
             <td>
@@ -152,28 +154,28 @@
     <table class="items">
         <thead>
             <tr>
-                <th>Descrição</th>
                 <th>Código</th>
+                <th>Descrição</th>
                 <th class="number">Qtd.</th>
                 <th class="number">Preço unitário</th>
-                <th class="number">Desc. (%)</th>
                 <th class="number">IVA (%)</th>
-                <th class="number">Valor IVA</th>
+               <th class="number">Valor IVA</th>
+                <th class="number">Desc. (%)</th>
                 <th class="number">Total</th>
             </tr>
         </thead>
         <tbody>
             @foreach ($factura->itens as $item)
-                <tr>
-                    <td>{{ $item->descricao }}</td>
-                    <td>{{ $item->codigo_produto ?: '—' }}</td>
-                    <td class="number">{{ $item->quantidade }}</td>
-                    <td class="number">{{ $item->preco_unitario }} Kz</td>
-                    <td class="number">{{ $item->desconto }}%</td>
-                    <td class="number">{{ $item->taxa_iva }}%</td>
-                    <td class="number">{{ $item->valor_iva }} Kz</td>
-                    <td class="number">{{ $item->total }} Kz</td>
-                </tr>
+            <tr>
+                <td>{{ $item->codigo_produto ?: '—' }}</td>
+                <td>{{ $item->descricao }}</td>
+                <td class="number">{{ $item->quantidade }}</td>
+                <td class="number">{{ $item->preco_unitario }} Kz</td>
+                <td class="number">{{ $item->taxa_iva }}%</td>
+                <td class="number">{{ $item->valor_iva }} Kz</td>
+                <td class="number">{{ $item->desconto }}%</td>
+                <td class="number">{{ $item->total }} Kz</td>
+            </tr>
             @endforeach
         </tbody>
     </table>
@@ -191,12 +193,32 @@
             <td>IVA</td>
             <td class="number">{{ $factura->total_iva }} Kz</td>
         </tr>
-        <tr class="grand-total">
-            <td>Total final</td>
-            <td class="number">{{ $factura->total }} Kz</td>
+      
+    </table>
+   
+     <table class="totals">
+ @foreach ($pagamentos as $pagamento)
+        <tr>
+            <td>Metodo de Pagamento</td>
+            <td class="number">{{ $pagamento->metodoPagamento->nome }}</td>
         </tr>
+          <tr>
+            <td>Referencia do Pagamento</td>
+            <td class="number">{{ $pagamento->referencia }}</td>
+        </tr>
+        <tr>
+            <td>Pagamentos realizados</td>
+            <td class="number">{{ number_format($pagamento->valor, 2, ',', '.') }} Kz</td>
+        </tr>
+        <tr class="grand-total">
+            <td>Valor Pago</td>
+            <td class="number">{{ number_format($totalPago, 2, ',', '.') }} Kz</td>
+                </tr>
+    @endforeach
+
     </table>
 
-    <div class="footer">Documento gerado a partir dos dados registados da factura.</div>
+    <div class="footer">Emitida em {{ date('d/m/Y H:i:s') }}</div>
 </body>
+
 </html>

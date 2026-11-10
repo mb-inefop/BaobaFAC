@@ -67,17 +67,7 @@ class FacturaServices
                     'Não é possível emitir uma factura para uma venda sem itens.'
                 );
             }
-            $totalPago = $venda->pagamentos()
-                ->where('estado', 'confirmado')
-                ->sum('valor');
-
-            $valorEmDivida = $venda->total - $totalPago;
-
-            if ($valorEmDivida > 0) {
-                throw new ValidationException(
-                    "Não é possível emitir uma factura. A venda ainda possui um valor em dívida."
-                );
-            }
+            
 
             $empresa = $this->empresaRepository->getEmpresaPrincipal();
 
@@ -94,7 +84,7 @@ class FacturaServices
             $cliente = $venda->cliente;
             $factura = $this->facturaRepository->create([
                 'venda_id' => $venda->id,
-                'codigo_factura' => 'FAC-' . Str::upper((string) Str::uuid()),
+                'codigo_factura' => 'FAC-'.Str::upper((string) Str::uuid()),
                 'data_emissao' => now(),
                 'empresa_nome' => $empresa->nome,
                 'empresa_nif' => $empresa->nif,
@@ -121,9 +111,12 @@ class FacturaServices
     public function gerarPdf(string $reference, bool $download = false): Response
     {
         $factura = $this->facturaRepository->findByReference($reference);
-        $pdf = Pdf::loadView('facturas.pdf', ['factura' => $factura])
+        $venda = $factura->venda;
+        $pagamentos = $venda->pagamentos()->where('estado', 'confirmado')->get();
+        $totalPago = $pagamentos->sum('valor');
+        $pdf = Pdf::loadView('facturas.pdf', ['factura' => $factura, 'pagamentos' => $pagamentos, 'totalPago' => $totalPago])
             ->setPaper('a4');
-        $filename = $factura->codigo_factura . '.pdf';
+        $filename = $factura->codigo_factura.'.pdf';
 
         return $download
             ? $pdf->download($filename)

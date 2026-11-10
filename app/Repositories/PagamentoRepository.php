@@ -68,7 +68,13 @@ class PagamentoRepository
     {
         return vendas::query()->findOrFail($id);
     }
-
+    public function findForFacture(int $vendaId): ?Pagamento
+    {
+        return Pagamento::query()
+            ->where('venda_id', $vendaId)
+            ->where('estado', 'confirmado')
+            ->first();
+    }
   
 
 }

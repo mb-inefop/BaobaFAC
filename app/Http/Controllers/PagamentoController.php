@@ -16,6 +16,7 @@ use OpenApi\Attributes as OA;
         new OA\Property(property: 'metodo_pagamento_id', type: 'integer', example: 1),
         new OA\Property(property: 'codigo_pagamento', type: 'string', example: 'PAG-550E8400-E29B-41D4-A716-446655440000'),
         new OA\Property(property: 'valor', type: 'string', example: '100.00'),
+        new OA\Property(property: 'troco', type: 'string', example: '100.00'),
         new OA\Property(property: 'referencia', type: 'string', nullable: true),
         new OA\Property(property: 'estado', type: 'string', enum: ['pendente', 'confirmado', 'cancelado']),
         new OA\Property(property: 'observacoes', type: 'string', nullable: true),

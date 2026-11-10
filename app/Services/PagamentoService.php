@@ -15,7 +15,8 @@ class PagamentoService
 {
     public function __construct(
         private PagamentoRepository $pagamentoRepository,
-        private VendaRepository $vendaRepository) {}
+        private VendaRepository $vendaRepository
+    ) {}
 
     public function getAll(): Collection
     {
@@ -77,25 +78,45 @@ class PagamentoService
             }
 
             $total = $this->toCents((string) $venda->total);
+
             $recebido = $this->confirmedAmountInCents($venda->id);
 
-            if ($recebido >= $total) {
+            $valorEmDivida = $total - $recebido;
+
+            $valorRecebido = $this->toCents((string) $data['valor']);
+
+            if ($valorEmDivida <= 0) {
                 throw new PagamentoNegocioException(
                     'Não é possível registar pagamentos em vendas já pagas.'
                 );
             }
 
-            if ($valor > $total - $recebido) {
-                throw new PagamentoNegocioException(
-                    'O valor do pagamento é superior ao valor ainda em dívida.'
-                );
+            if ($data['metodo_pagamento_id'] === 1) {
+
+                $valorAplicado = min($valorRecebido, $valorEmDivida);
+
+                $troco = max(0, $valorRecebido - $valorEmDivida);
+            } else {
+
+                if ($valorRecebido > $valorEmDivida) {
+                    throw new PagamentoNegocioException(
+                        'O valor do pagamento é superior ao valor ainda em dívida.'
+                    );
+                }
+
+                $valorAplicado = $valorRecebido;
+                $troco = 0;
             }
+
+            $data['valor'] = $this->fromCents($valorAplicado);
+            $data['troco'] = $this->fromCents($troco);
             $confirmado = $metodo->codigo === 'dinheiro';
             $pagamento = $this->pagamentoRepository->create([
                 'venda_id' => $venda->id,
                 'metodo_pagamento_id' => $metodo->id,
-                'codigo_pagamento' => 'PAG-'.Str::upper((string) Str::ulid()),
+                'codigo_pagamento' => 'PAG-' . Str::upper((string) Str::ulid()),
                 'valor' => $data['valor'],
+                'troco' => $data['troco'] ?? null,
                 'referencia' => $data['referencia'] ?? null, //TRX, MCE, TPA, DEP, CSH
                 'estado' => $confirmado ? 'confirmado' : 'pendente',
                 'observacoes' => $data['observacoes'] ?? null,
@@ -149,7 +170,7 @@ class PagamentoService
     private function confirmedAmountInCents(int $vendaId): int
     {
         return $this->pagamentoRepository->confirmedForSale($vendaId)
-            ->sum(fn (Pagamento $pagamento): int => $this->toCents((string) $pagamento->valor));
+            ->sum(fn(Pagamento $pagamento): int => $this->toCents((string) $pagamento->valor));
     }
 
     private function toCents(string $amount): int
@@ -161,6 +182,6 @@ class PagamentoService
 
     private function fromCents(int $amount): string
     {
-        return intdiv($amount, 100).'.'.str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
+        return intdiv($amount, 100) . '.' . str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
     }
 }

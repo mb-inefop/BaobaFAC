@@ -2011,12 +2011,13 @@
                     "Pagamentos"
                 ],
                 "summary": "Confirmar pagamento",
-                "description": "Confirma um pagamento pendente se ainda não ultrapassar o saldo em dívida.",
+                "description": "Confirma um pagamento pendente usando o ID do registo de pagamento (pagamento.id), desde que a venda esteja concluída e o saldo seja suficiente. Não usar o ID do método de pagamento nem o ID da venda.",
                 "operationId": "eae44396bdddb49ffed5a8ccaa3e31ff",
                 "parameters": [
                     {
                         "name": "pagamento",
                         "in": "path",
+                        "description": "ID do registo de pagamento devolvido ao registar o pagamento.",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -2031,7 +2032,7 @@
                         "description": "Pagamento não encontrado"
                     },
                     "422": {
-                        "description": "Pagamento já confirmado ou saldo insuficiente"
+                        "description": "Pagamento não pendente, venda não concluída ou saldo insuficiente"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -4420,6 +4421,10 @@
                         "example": "PAG-550E8400-E29B-41D4-A716-446655440000"
                     },
                     "valor": {
+                        "type": "string",
+                        "example": "100.00"
+                    },
+                    "troco": {
                         "type": "string",
                         "example": "100.00"
                     },
