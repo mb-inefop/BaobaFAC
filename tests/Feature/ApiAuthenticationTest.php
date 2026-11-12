@@ -51,6 +51,13 @@ class ApiAuthenticationTest extends TestCase
             ['PUT', '/api/v1/unidades-medidas/1'],
             ['PATCH', '/api/v1/unidades-medidas/1'],
             ['DELETE', '/api/v1/unidades-medidas/1'],
+            ['GET', '/api/v1/relatorios/dashboard'],
+            ['GET', '/api/v1/relatorios/vendas'],
+            ['GET', '/api/v1/relatorios/pagamentos'],
+            ['GET', '/api/v1/relatorios/produtos'],
+            ['GET', '/api/v1/relatorios/stock'],
+            ['GET', '/api/v1/relatorios/clientes'],
+            ['GET', '/api/v1/relatorios/facturas'],
         ];
 
         foreach ($routes as [$method, $uri]) {

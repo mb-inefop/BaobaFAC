@@ -10,6 +10,7 @@ use App\Http\Controllers\FacturasController;
 use App\Http\Controllers\MetodoPagamentoController;
 use App\Http\Controllers\PagamentoController;
 use App\Http\Controllers\ProdutosController;
+use App\Http\Controllers\RelatoriosController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockMovimentController;
 use App\Http\Controllers\UnidadeMedidaController;
@@ -137,6 +138,17 @@ Route::prefix('v1')->group(function () {
         Route::get('/facturas/{factura}', [FacturasController::class, 'show'])->middleware('role:admin|gerente|caixa');
         Route::get('/facturas/{factura}/itens', [FacturaItensController::class, 'index'])->middleware('role:admin|gerente|caixa');
         Route::get('/facturas/{factura}/pdf', [FacturasController::class, 'pdf'])->middleware('role:admin|gerente|caixa');
+
+        Route::prefix('relatorios')->group(function () {
+            Route::get('/dashboard', [RelatoriosController::class, 'dashboard'])->middleware('role:admin|gerente');
+            Route::get('/vendas', [RelatoriosController::class, 'vendas'])->middleware('role:admin|gerente');
+            Route::get('/pagamentos', [RelatoriosController::class, 'pagamentos'])->middleware('role:admin|gerente');
+            Route::get('/produtos', [RelatoriosController::class, 'produtos'])->middleware('role:admin|gerente');
+            Route::get('/stock', [RelatoriosController::class, 'stock'])->middleware('role:admin|gerente');
+            Route::get('/clientes', [RelatoriosController::class, 'clientes'])->middleware('role:admin|gerente');
+            Route::get('/facturas', [RelatoriosController::class, 'facturas'])->middleware('role:admin|gerente');
+            Route::get('/{tipo}/pdf', [RelatoriosController::class, 'pdf'])->middleware('role:admin|gerente');
+        });
 
     });
 });

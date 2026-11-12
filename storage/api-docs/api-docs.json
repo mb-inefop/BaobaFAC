@@ -2428,6 +2428,956 @@
                 ]
             }
         },
+        "/api/v1/relatorios/dashboard": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar dashboard de relatórios",
+                "description": "Retorna os principais indicadores e gráficos do sistema para o período seleccionado.",
+                "operationId": "36660554d7c00d45e1b2d33b4f811d60",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Dashboard gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/vendas": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar relatório de vendas",
+                "description": "Retorna indicadores e detalhes de vendas, com filtros opcionais.",
+                "operationId": "d7d3336a581b4932bb53e9dbc8f67eb0",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relatório de vendas gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/pagamentos": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar relatório de pagamentos",
+                "description": "Retorna indicadores e totais de pagamentos, com filtros opcionais.",
+                "operationId": "3ee7758db33555ce4b2aac89af038258",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relatório de pagamentos gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/produtos": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar relatório de produtos",
+                "description": "Retorna indicadores de produtos e produtos mais e menos vendidos.",
+                "operationId": "5abe4dc3f983022e4ce8d4773910e95f",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relatório de produtos gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/stock": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar relatório de stock",
+                "description": "Retorna o estado actual do stock, alertas e movimentos no período.",
+                "operationId": "1bd161e8d4f42570ce79e041e2192930",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relatório de stock gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/clientes": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar relatório de clientes",
+                "description": "Retorna indicadores e detalhes de compras dos clientes.",
+                "operationId": "baa2d3ad17bc0a3d0f6260505270ef6e",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relatório de clientes gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/facturas": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Consultar relatório de facturas",
+                "description": "Retorna indicadores de facturas emitidas e canceladas.",
+                "operationId": "b27600e48ac64f0ee73e7000d75538d8",
+                "parameters": [
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relatório de facturas gerado com sucesso.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelatorioResposta"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para consultar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/relatorios/{tipo}/pdf": {
+            "get": {
+                "tags": [
+                    "Relatórios"
+                ],
+                "summary": "Exportar relatório em PDF",
+                "description": "Gera um PDF de um dos relatórios disponíveis. Por omissão, o PDF é apresentado no navegador; use download=true para o descarregar.",
+                "operationId": "984e5e2747e252410dbeeb1459129318",
+                "parameters": [
+                    {
+                        "name": "tipo",
+                        "in": "path",
+                        "description": "Tipo de relatório a exportar.",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "vendas",
+                            "enum": [
+                                "dashboard",
+                                "vendas",
+                                "pagamentos",
+                                "produtos",
+                                "stock",
+                                "clientes",
+                                "facturas"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "periodo",
+                        "in": "query",
+                        "description": "Período do relatório.",
+                        "schema": {
+                            "type": "string",
+                            "example": "mensal",
+                            "default": "mensal",
+                            "enum": [
+                                "diario",
+                                "semanal",
+                                "mensal",
+                                "anual",
+                                "personalizado"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "data_inicio",
+                        "in": "query",
+                        "description": "Data inicial (use com data_fim para definir um intervalo personalizado).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-01"
+                        }
+                    },
+                    {
+                        "name": "data_fim",
+                        "in": "query",
+                        "description": "Data final; não pode ser anterior a data_inicio.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2026-10-31"
+                        }
+                    },
+                    {
+                        "name": "cliente_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do cliente.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "operador_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do operador.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "produto_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do produto.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "metodo_pagamento_id",
+                        "in": "query",
+                        "description": "Filtrar por ID do método de pagamento.",
+                        "schema": {
+                            "type": "integer",
+                            "example": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "download",
+                        "in": "query",
+                        "description": "Descarregar o PDF em vez de o apresentar no navegador.",
+                        "schema": {
+                            "type": "boolean",
+                            "example": true,
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "PDF do relatório gerado com sucesso.",
+                        "content": {
+                            "application/pdf": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado."
+                    },
+                    "403": {
+                        "description": "Sem permissão para exportar relatórios."
+                    },
+                    "422": {
+                        "description": "Filtros inválidos."
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/stocks": {
             "get": {
                 "tags": [
@@ -4951,6 +5901,37 @@
                 },
                 "type": "object"
             },
+            "RelatorioResposta": {
+                "properties": {
+                    "status": {
+                        "type": "boolean",
+                        "example": true
+                    },
+                    "message": {
+                        "type": "string",
+                        "example": "Relatório gerado com sucesso."
+                    },
+                    "data": {
+                        "type": "object",
+                        "example": {
+                            "relatorio": "vendas",
+                            "periodo": {
+                                "periodo": "mensal",
+                                "data_inicio": "2026-10-01",
+                                "data_fim": "2026-10-31"
+                            },
+                            "indicadores": {
+                                "quantidade_vendas_concluidas": 12,
+                                "valor_total_vendido": 24500
+                            },
+                            "detalhes": {
+                                "vendas_por_dia": []
+                            }
+                        }
+                    }
+                },
+                "type": "object"
+            },
             "Stock": {
                 "properties": {
                     "id": {
@@ -5524,6 +6505,10 @@
         {
             "name": "Facturas",
             "description": "Emissão e consulta de facturas"
+        },
+        {
+            "name": "Relatórios",
+            "description": "Relatórios"
         },
         {
             "name": "Auditoria",
