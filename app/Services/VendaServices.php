@@ -29,11 +29,11 @@ class VendaServices
     {
         return $this->vendaRepository->findOne($id);
     }
-    
+
     public function create(array $data): vendas
     {
         return DB::transaction(function () use ($data): vendas {
-            return $this->vendaRepository->create([
+            $venda = $this->vendaRepository->create([
                 'codigo_venda' => 'VEN-'.Str::upper((string) Str::uuid()),
                 'cliente_id' => $data['cliente_id'] ?? null,
                 'user_id' => Auth::id(),
@@ -43,6 +43,10 @@ class VendaServices
                 'total' => '0.00',
                 'estado' => 'pendente',
             ]);
+
+            app(AuditoriaServices::class)->record('Vendas', 'Criação de venda', $venda->id);
+
+            return $venda;
         });
     }
 
@@ -111,7 +115,10 @@ class VendaServices
                 ]);
             }
 
-            return $this->vendaRepository->updateStatus($venda, 'concluida');
+            $venda = $this->vendaRepository->updateStatus($venda, 'concluida');
+            app(AuditoriaServices::class)->record('Vendas', 'Conclusão de venda', $venda->id);
+
+            return $venda;
         });
     }
 

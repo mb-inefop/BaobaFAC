@@ -83,6 +83,16 @@ class PagamentoController extends Controller
         ]);
     }
 
+    #[OA\Post(path: '/api/v1/pagamentos/{pagamento}/cancelar', summary: 'Cancelar pagamento pendente', description: 'Só pagamentos pendentes podem ser cancelados.', security: [['bearerAuth' => []]], tags: ['Pagamentos'], parameters: [new OA\Parameter(name: 'pagamento', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Pagamento cancelado'), new OA\Response(response: 404, description: 'Pagamento não encontrado'), new OA\Response(response: 422, description: 'Pagamento não pendente'), new OA\Response(response: 401, description: 'Não autenticado')])]
+    public function cancel(int $pagamento): JsonResponse
+    {
+        return response()->json([
+            'status' => true,
+            'message' => 'Pagamento cancelado com sucesso.',
+            'pagamento' => $this->pagamentoServices->cancel($pagamento),
+        ]);
+    }
+
     #[OA\Get(path: '/api/v1/vendas/{venda}/pagamentos', summary: 'Consultar pagamentos de uma venda', security: [['bearerAuth' => []]], tags: ['Pagamentos'], parameters: [new OA\Parameter(name: 'venda', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))], responses: [new OA\Response(response: 200, description: 'Pagamentos da venda'), new OA\Response(response: 404, description: 'Venda não encontrada'), new OA\Response(response: 401, description: 'Não autenticado')])]
     public function forSale(int $venda): JsonResponse
     {

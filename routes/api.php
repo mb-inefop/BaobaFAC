@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\auditoriaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoriaController;
 use App\Http\Controllers\ClienteController;
@@ -27,6 +28,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/refresh', [AuthController::class, 'refresh']);
+
+        Route::get('/auditoria', [auditoriaController::class, 'index'])->middleware('role:admin|gerente');
+        Route::get('/auditoria/{id}', [auditoriaController::class, 'show'])->middleware('role:admin|gerente');
+        Route::get('/auditoria/modulo/{modulo}', [auditoriaController::class, 'porModulo'])->middleware('role:admin|gerente');
+        Route::get('/auditoria/entidade/{entidade}/{id}', [auditoriaController::class, 'porEntidade'])->middleware('role:admin|gerente');
+        Route::get('/auditoria/utilizador/{id}', [auditoriaController::class, 'porUtilizador'])->middleware('role:admin|gerente');
 
         Route::post('/empresa', [EmpresaController::class, 'store'])->middleware('role:admin');
         Route::get('/empresa/{id}', [EmpresaController::class, 'show'])->middleware('role:admin');
@@ -121,6 +128,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/vendas/{venda}/pagamentos', [PagamentoController::class, 'store'])->middleware('role:admin|gerente|caixa');
         Route::get('/pagamentos/{pagamento}', [PagamentoController::class, 'show'])->middleware('role:admin|gerente|caixa');
         Route::post('/pagamentos/{pagamento}/confirmar', [PagamentoController::class, 'confirm'])->middleware('role:admin|gerente|caixa');
+        Route::post('/pagamentos/{pagamento}/cancelar', [PagamentoController::class, 'cancel'])->middleware('role:admin|gerente|caixa');
         Route::get('/vendas/{venda}/pagamentos', [PagamentoController::class, 'forSale'])->middleware('role:admin|gerente|caixa');
         Route::get('/vendas/{venda}/situacao-financeira', [PagamentoController::class, 'financialSituation'])->middleware('role:admin|gerente|caixa');
         // Facturas e itens emitidos são imutáveis.

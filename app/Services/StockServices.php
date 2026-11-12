@@ -40,6 +40,7 @@ class StockServices
                     'saldo_posterior' => $stock->quantidade,
                     'motivo' => 'Saldo inicial',
                 ]);
+                app(AuditoriaServices::class)->record('Stock', 'Ajuste inicial de stock', $stock->id);
             }
 
             return $stock->load('produtos');
@@ -64,6 +65,11 @@ class StockServices
                     'saldo_posterior' => $saldoPosterior,
                     'motivo' => 'Ajuste directo do stock',
                 ]);
+                app(AuditoriaServices::class)->record(
+                    'Stock',
+                    "Ajuste de stock: {$saldoAnterior} para {$saldoPosterior}",
+                    $stock->id
+                );
             }
 
             return $stock;

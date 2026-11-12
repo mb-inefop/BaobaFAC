@@ -11,8 +11,7 @@ class CategoriaServices
 {
     public function __construct(
         private CategoriaRepository $categoriaRepository
-    ) {
-    }
+    ) {}
 
     public function getAll(): Collection
     {
@@ -26,7 +25,12 @@ class CategoriaServices
 
     public function create(array $data): Categoria
     {
-        return  $this->categoriaRepository->create($data);
+        return DB::transaction(function () use ($data): Categoria {
+            $categoria = $this->categoriaRepository->create($data);
+            app(AuditoriaServices::class)->record('Categorias', 'Criação de categoria', $categoria->id);
+
+            return $categoria;
+        });
     }
 
     public function update(int $id, array $data): Categoria
@@ -34,7 +38,10 @@ class CategoriaServices
         return DB::transaction(function () use ($id, $data): Categoria {
             $categoria = $this->categoriaRepository->findOne($id);
 
-            return $this->categoriaRepository->update($categoria, $data);
+            $categoria = $this->categoriaRepository->update($categoria, $data);
+            app(AuditoriaServices::class)->record('Categorias', 'Actualização de categoria', $categoria->id);
+
+            return $categoria;
         });
     }
 
@@ -42,6 +49,7 @@ class CategoriaServices
     {
         return DB::transaction(function () use ($id): bool {
             $categoria = $this->categoriaRepository->findOne($id);
+            app(AuditoriaServices::class)->record('Categorias', 'Eliminação de categoria', $categoria->id);
 
             return $this->categoriaRepository->delete($categoria);
         });

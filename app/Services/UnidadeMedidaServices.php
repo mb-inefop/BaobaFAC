@@ -11,8 +11,7 @@ class UnidadeMedidaServices
 {
     public function __construct(
         private UnidadeMedidaRepository $unidadeMedidaRepository
-    ) {
-    }
+    ) {}
 
     public function getAll(): Collection
     {
@@ -26,7 +25,12 @@ class UnidadeMedidaServices
 
     public function create(array $data): UnidadeMedida
     {
-        return DB::transaction(fn () => $this->unidadeMedidaRepository->create($data));
+        return DB::transaction(function () use ($data): UnidadeMedida {
+            $unidade = $this->unidadeMedidaRepository->create($data);
+            app(AuditoriaServices::class)->record('Unidades de medida', 'Criação de unidade de medida', $unidade->id);
+
+            return $unidade;
+        });
     }
 
     public function update(int $id, array $data): UnidadeMedida
@@ -34,7 +38,10 @@ class UnidadeMedidaServices
         return DB::transaction(function () use ($id, $data): UnidadeMedida {
             $unidadeMedida = $this->unidadeMedidaRepository->findOne($id);
 
-            return $this->unidadeMedidaRepository->update($unidadeMedida, $data);
+            $unidadeMedida = $this->unidadeMedidaRepository->update($unidadeMedida, $data);
+            app(AuditoriaServices::class)->record('Unidades de medida', 'Actualização de unidade de medida', $unidadeMedida->id);
+
+            return $unidadeMedida;
         });
     }
 
@@ -42,6 +49,7 @@ class UnidadeMedidaServices
     {
         return DB::transaction(function () use ($id): bool {
             $unidadeMedida = $this->unidadeMedidaRepository->findOne($id);
+            app(AuditoriaServices::class)->record('Unidades de medida', 'Eliminação de unidade de medida', $unidadeMedida->id);
 
             return $this->unidadeMedidaRepository->delete($unidadeMedida);
         });

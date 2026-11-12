@@ -67,7 +67,6 @@ class FacturaServices
                     'Não é possível emitir uma factura para uma venda sem itens.'
                 );
             }
-            
 
             $empresa = $this->empresaRepository->getEmpresaPrincipal();
 
@@ -104,7 +103,10 @@ class FacturaServices
 
             $this->facturaItemServices->create($venda->itens, $factura);
 
-            return $this->facturaRepository->findOne($factura->id);
+            $factura = $this->facturaRepository->findOne($factura->id);
+            app(AuditoriaServices::class)->record('Facturas', 'Emissão de factura', $factura->id);
+
+            return $factura;
         });
     }
 

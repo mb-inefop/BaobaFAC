@@ -48,15 +48,28 @@ class StockMovimentServices
             $stock->quantidade = $saldoPosterior;
             $stock->save();
 
-            return $this->stockMovimentRepository->create([
+            $movimento = $this->stockMovimentRepository->create([
                 'stock_id' => $stock->id,
                 'user_id' => auth()->id(),
                 'tipo' => $data['tipo'],
                 'quantidade' => $quantidade,
                 'saldo_anterior' => $saldoAnterior,
                 'saldo_posterior' => $saldoPosterior,
-                'motivo' => $data['motivo'] ?? null,                                                                                                                                                                                                                                                                 
-            ]);                               
+                'motivo' => $data['motivo'] ?? null,
+            ]);
+
+            $operation = match ($data['tipo']) {
+                'entrada' => 'Entrada',
+                'saida' => 'Saída',
+                'ajuste' => 'Ajuste',
+            };
+            app(AuditoriaServices::class)->record(
+                'Stock',
+                "{$operation} de stock: {$quantidade} unidades",
+                $stock->id
+            );
+
+            return $movimento;
         });
-    }                                                                                                                                                                                                                                                                                             
+    }
 }

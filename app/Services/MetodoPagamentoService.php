@@ -23,15 +23,27 @@ class MetodoPagamentoService
 
     public function create(array $data): MetodoPagamento
     {
-        return DB::transaction(fn (): MetodoPagamento => $this->metodoPagamentoRepository->create($data));
+        return DB::transaction(function () use ($data): MetodoPagamento {
+            $metodo = $this->metodoPagamentoRepository->create($data);
+            app(AuditoriaServices::class)->record('Métodos de pagamento', 'Criação de método de pagamento', $metodo->id);
+
+            return $metodo;
+        });
     }
 
     public function update(int $id, array $data): MetodoPagamento
     {
         return DB::transaction(function () use ($id, $data): MetodoPagamento {
             $metodo = $this->metodoPagamentoRepository->findOne($id);
+            $deactivated = ($data['estado'] ?? null) === 'inactivo' && $metodo->estado !== 'inactivo';
+            $metodo = $this->metodoPagamentoRepository->update($metodo, $data);
+            app(AuditoriaServices::class)->record(
+                'Métodos de pagamento',
+                $deactivated ? 'Desactivação de método de pagamento' : 'Actualização de método de pagamento',
+                $metodo->id
+            );
 
-            return $this->metodoPagamentoRepository->update($metodo, $data);
+            return $metodo;
         });
     }
 }

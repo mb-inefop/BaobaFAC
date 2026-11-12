@@ -2045,6 +2045,45 @@
                 ]
             }
         },
+        "/api/v1/pagamentos/{pagamento}/cancelar": {
+            "post": {
+                "tags": [
+                    "Pagamentos"
+                ],
+                "summary": "Cancelar pagamento pendente",
+                "description": "Só pagamentos pendentes podem ser cancelados.",
+                "operationId": "17c11dc9a51cf3eb2c2cb8c04e999e86",
+                "parameters": [
+                    {
+                        "name": "pagamento",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pagamento cancelado"
+                    },
+                    "404": {
+                        "description": "Pagamento não encontrado"
+                    },
+                    "422": {
+                        "description": "Pagamento não pendente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/vendas/{venda}/situacao-financeira": {
             "get": {
                 "tags": [
@@ -3971,6 +4010,262 @@
                     }
                 ]
             }
+        },
+        "/api/v1/auditoria": {
+            "get": {
+                "tags": [
+                    "Auditoria"
+                ],
+                "summary": "Listar registos de auditoria",
+                "operationId": "3a8ce1232accb51321647d675e430f3f",
+                "responses": {
+                    "200": {
+                        "description": "Registos de auditoria",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "movimentos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Auditoria"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auditoria/{id}": {
+            "get": {
+                "tags": [
+                    "Auditoria"
+                ],
+                "summary": "Consultar registo de auditoria",
+                "operationId": "c896d722d735df3d23fcfbeffd763ecb",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registo de auditoria",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "movimento": {
+                                            "$ref": "#/components/schemas/Auditoria"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Registo não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auditoria/modulo/{modulo}": {
+            "get": {
+                "tags": [
+                    "Auditoria"
+                ],
+                "summary": "Listar registos por módulo",
+                "operationId": "60ab6840b7d31b95ab1fd4ae78821ef8",
+                "parameters": [
+                    {
+                        "name": "modulo",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "Produtos"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registos do módulo",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "movimentos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Auditoria"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auditoria/entidade/{entidade}/{id}": {
+            "get": {
+                "tags": [
+                    "Auditoria"
+                ],
+                "summary": "Listar registos por entidade",
+                "operationId": "1ef10c36750a2bfb3c46e87cc088e116",
+                "parameters": [
+                    {
+                        "name": "entidade",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "Produtos"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "example": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registos da entidade",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "movimentos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Auditoria"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/auditoria/utilizador/{id}": {
+            "get": {
+                "tags": [
+                    "Auditoria"
+                ],
+                "summary": "Listar registos por utilizador",
+                "operationId": "1e5bab5b0edede62cc71969469b87a4a",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Registos do utilizador",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "movimentos": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Auditoria"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
         }
     },
     "components": {
@@ -4424,9 +4719,13 @@
                         "type": "string",
                         "example": "100.00"
                     },
+                    "valor_recebido": {
+                        "type": "string",
+                        "example": "120.00"
+                    },
                     "troco": {
                         "type": "string",
-                        "example": "100.00"
+                        "example": "10.00"
                     },
                     "referencia": {
                         "type": "string",
@@ -4479,7 +4778,7 @@
                         "example": 1
                     },
                     "valor": {
-                        "description": "Valor decimal como string, com no máximo duas casas decimais.",
+                        "description": "Valor entregue pelo cliente, como string decimal com no máximo duas casas. Numerário pode exceder a dívida; o excedente é registado como troco. Outros métodos não podem exceder o saldo em dívida.",
                         "type": "string",
                         "example": "100.00"
                     },
@@ -5129,6 +5428,37 @@
                     }
                 },
                 "type": "object"
+            },
+            "Auditoria": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "operacao_realizada": {
+                        "type": "string",
+                        "example": "Criação de produto"
+                    },
+                    "modulo_alterado": {
+                        "type": "string",
+                        "example": "Produtos"
+                    },
+                    "user_id": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "entidade_id": {
+                        "type": "integer",
+                        "example": 1,
+                        "nullable": true
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
             }
         },
         "securitySchemes": {
@@ -5194,6 +5524,10 @@
         {
             "name": "Facturas",
             "description": "Emissão e consulta de facturas"
+        },
+        {
+            "name": "Auditoria",
+            "description": "Auditoria"
         }
     ]
 }

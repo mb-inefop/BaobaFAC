@@ -53,6 +53,7 @@ class VendaItemServices
             ]);
 
             $this->recalcularTotaisDaVenda($venda);
+            app(AuditoriaServices::class)->record('Vendas', 'Adição de item à venda', $venda->id);
 
             return $item;
         });
@@ -81,6 +82,7 @@ class VendaItemServices
             ]);
 
             $this->recalcularTotaisDaVenda($venda);
+            app(AuditoriaServices::class)->record('Vendas', 'Actualização de item da venda', $venda->id);
 
             return $vendaItem;
         });
@@ -97,6 +99,7 @@ class VendaItemServices
 
             if ($deleted) {
                 $this->recalcularTotaisDaVenda($venda);
+                app(AuditoriaServices::class)->record('Vendas', 'Remoção de item da venda', $venda->id);
             }
 
             return $deleted;

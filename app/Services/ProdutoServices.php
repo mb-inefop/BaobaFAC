@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use App\Models\Produtos;
@@ -10,7 +11,7 @@ class ProdutoServices
 {
     public function __construct(
         private ProdutoRepository $produtoRepository
-    ){}
+    ) {}
 
     public function getAll(): Collection
     {
@@ -24,15 +25,17 @@ class ProdutoServices
 
     public function create(array $produtoRequest): Produtos
     {
-        return DB::transaction( function () use ($produtoRequest ){
-        $codigoProduto = 'PROD-'.random_int(1000, 9999);
-        $codigoBarra= random_int(10000000, 999999999);
-        $produtoRequest['codigo_barra'] =  $codigoBarra;
-        $produtoRequest['codigo_produto']= $codigoProduto;
+        return DB::transaction(function () use ($produtoRequest) {
+            $codigoProduto = 'PROD-'.random_int(1000, 9999);
+            $codigoBarra = random_int(10000000, 999999999);
+            $produtoRequest['codigo_barra'] = $codigoBarra;
+            $produtoRequest['codigo_produto'] = $codigoProduto;
 
+            $produto = $this->produtoRepository->create($produtoRequest);
+            app(AuditoriaServices::class)->record('Produtos', 'Criação de produto', $produto->id);
 
-       return $this->produtoRepository->create($produtoRequest);
-        } 
+            return $produto;
+        }
         );
     }
 
@@ -40,8 +43,32 @@ class ProdutoServices
     {
         return DB::transaction(function () use ($id, $produtoRequest): Produtos {
             $produto = $this->produtoRepository->findOne($id);
+            $oldPrice = [
+                'preço_compra' => $produto->{'preço_compra'},
+                'preço_venda' => $produto->{'preço_venda'},
+            ];
+            $deactivated = ($produtoRequest['estado'] ?? null) === 'inactivo'
+                && $produto->estado !== 'inactivo';
+            $priceChanged = collect(array_keys($oldPrice))->contains(
+                fn (string $field): bool => array_key_exists($field, $produtoRequest)
+                    && $this->normalizePrice((string) $produtoRequest[$field])
+                        !== $this->normalizePrice((string) $oldPrice[$field])
+            );
+            $hasOtherChanges = array_diff(array_keys($produtoRequest), ['preço_compra', 'preço_venda']) !== [];
 
-            return $this->produtoRepository->update($produto, $produtoRequest);
+            $produto = $this->produtoRepository->update($produto, $produtoRequest);
+
+            if ($hasOtherChanges && ! $deactivated) {
+                app(AuditoriaServices::class)->record('Produtos', 'Actualização de produto', $produto->id);
+            }
+            if ($priceChanged) {
+                app(AuditoriaServices::class)->record('Produtos', 'Alteração de preços do produto', $produto->id);
+            }
+            if ($deactivated) {
+                app(AuditoriaServices::class)->record('Produtos', 'Desactivação de produto', $produto->id);
+            }
+
+            return $produto;
         });
     }
 
@@ -49,8 +76,16 @@ class ProdutoServices
     {
         return DB::transaction(function () use ($id): bool {
             $produto = $this->produtoRepository->findOne($id);
+            app(AuditoriaServices::class)->record('Produtos', 'Desactivação/eliminação de produto', $produto->id);
 
             return $this->produtoRepository->delete($produto);
         });
+    }
+
+    private function normalizePrice(string $price): string
+    {
+        [$whole, $fraction] = array_pad(explode('.', $price, 2), 2, '');
+
+        return (ltrim($whole, '0') ?: '0').'.'.str_pad(substr($fraction, 0, 2), 2, '0');
     }
 }

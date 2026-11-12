@@ -11,8 +11,7 @@ class ClienteServices
 {
     public function __construct(
         private ClienteRepository $clienteRepository
-    ) {
-    }
+    ) {}
 
     public function getAll(): Collection
     {
@@ -26,7 +25,12 @@ class ClienteServices
 
     public function create(array $data): Cliente
     {
-        return DB::transaction(fn () => $this->clienteRepository->create($data));
+        return DB::transaction(function () use ($data): Cliente {
+            $cliente = $this->clienteRepository->create($data);
+            app(AuditoriaServices::class)->record('Clientes', 'Criação de cliente', $cliente->id);
+
+            return $cliente;
+        });
     }
 
     public function update(int $id, array $data): Cliente
@@ -34,7 +38,15 @@ class ClienteServices
         return DB::transaction(function () use ($id, $data): Cliente {
             $cliente = $this->clienteRepository->findOne($id);
 
-            return $this->clienteRepository->update($cliente, $data);
+            $deactivated = ($data['estado'] ?? null) === 'Inactivo' && $cliente->estado !== 'Inactivo';
+            $cliente = $this->clienteRepository->update($cliente, $data);
+            app(AuditoriaServices::class)->record(
+                'Clientes',
+                $deactivated ? 'Desactivação de cliente' : 'Actualização de cliente',
+                $cliente->id
+            );
+
+            return $cliente;
         });
     }
 
@@ -42,6 +54,7 @@ class ClienteServices
     {
         return DB::transaction(function () use ($id): bool {
             $cliente = $this->clienteRepository->findOne($id);
+            app(AuditoriaServices::class)->record('Clientes', 'Desactivação/eliminação de cliente', $cliente->id);
 
             return $this->clienteRepository->delete($cliente);
         });
