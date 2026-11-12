@@ -1,6 +1,6 @@
 # BaobaFac API
 
-![Capa do BaobaFac API](/assets/BaobaFac_API.png)
+![Capa do BaobaFac API](https://github.com/Bartolomeu18/BaoabaFac/blob/main/resources/assets/BaobaFac_API.png?raw=true)
 
 API REST em Laravel para gestão de dados comerciais, vendas, produtos e stock. O repositório contém autenticação por token, gestão de utilizadores e vários recursos de apoio à operação comercial. A API inclui operações para vendas e respectivos itens; a emissão de facturas, pagamentos e relatórios não está implementada.
 
