@@ -2,285 +2,259 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\RelatorioRequest;
+use App\Http\Requests\Relatorios\BaseRelatorioRequest;
+use App\Http\Requests\Relatorios\RelatorioClientesRequest;
+use App\Http\Requests\Relatorios\RelatorioDashboardRequest;
+use App\Http\Requests\Relatorios\RelatorioFacturasRequest;
+use App\Http\Requests\Relatorios\RelatorioPagamentosRequest;
+use App\Http\Requests\Relatorios\RelatorioProdutosRequest;
+use App\Http\Requests\Relatorios\RelatorioStockRequest;
+use App\Http\Requests\Relatorios\RelatorioVendasRequest;
 use App\Services\RelatoriosService;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use OpenApi\Attributes as OA;
 
-#[OA\Schema(
-    schema: 'RelatorioResposta',
-    type: 'object',
-    properties: [
-        new OA\Property(property: 'status', type: 'boolean', example: true),
-        new OA\Property(property: 'message', type: 'string', example: 'Relatório gerado com sucesso.'),
-        new OA\Property(
-            property: 'data',
-            type: 'object',
-            example: [
-                'relatorio' => 'vendas',
-                'periodo' => ['periodo' => 'mensal', 'data_inicio' => '2026-10-01', 'data_fim' => '2026-10-31'],
-                'indicadores' => ['quantidade_vendas_concluidas' => 12, 'valor_total_vendido' => 24500.00],
-                'detalhes' => ['vendas_por_dia' => []],
-            ]
-        ),
-    ]
-)]
 class RelatoriosController extends Controller
 {
-    public function __construct(
-        private RelatoriosService $relatoriosService
-    ) {}
+    public function __construct(private RelatoriosService $relatoriosService) {}
 
     #[OA\Get(
         path: '/api/v1/relatorios/dashboard',
-        summary: 'Consultar dashboard de relatórios',
-        description: 'Retorna os principais indicadores e gráficos do sistema para o período seleccionado.',
+        summary: 'Gerar relatório dashboard em PDF',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'download', in: 'query', description: 'Descarregar em vez de visualizar no navegador.', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Dashboard gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Dashboard PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function dashboard(RelatorioRequest $request): JsonResponse
+    public function dashboard(RelatorioDashboardRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório gerado com sucesso.',
-            'data' => $this->relatoriosService->dashboard($request->validated()),
-        ]);
+        return $this->render('dashboard', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/vendas',
-        summary: 'Consultar relatório de vendas',
-        description: 'Retorna indicadores e detalhes de vendas, com filtros opcionais.',
+        summary: 'Gerar relatório de vendas em PDF',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'cliente_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'operador_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'produto_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'estado', in: 'query', schema: new OA\Schema(type: 'string', enum: ['pendente', 'concluida', 'cancelada'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Relatório de vendas gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Relatório de vendas PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function vendas(RelatorioRequest $request): JsonResponse
+    public function vendas(RelatorioVendasRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório de vendas gerado com sucesso.',
-            'data' => $this->relatoriosService->vendas($request->validated()),
-        ]);
+        return $this->render('vendas', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/pagamentos',
-        summary: 'Consultar relatório de pagamentos',
-        description: 'Retorna indicadores e totais de pagamentos, com filtros opcionais.',
+        summary: 'Gerar relatório de pagamentos em PDF',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'cliente_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'operador_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'estado', in: 'query', schema: new OA\Schema(type: 'string', enum: ['pendente', 'confirmado', 'cancelado'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Relatório de pagamentos gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Relatório de pagamentos PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function pagamentos(RelatorioRequest $request): JsonResponse
+    public function pagamentos(RelatorioPagamentosRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório de pagamentos gerado com sucesso.',
-            'data' => $this->relatoriosService->pagamentos($request->validated()),
-        ]);
+        return $this->render('pagamentos', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/produtos',
-        summary: 'Consultar relatório de produtos',
-        description: 'Retorna indicadores de produtos e produtos mais e menos vendidos.',
+        summary: 'Gerar relatório de produtos em PDF',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'produto_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'categoria_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'estado', in: 'query', schema: new OA\Schema(type: 'string', enum: ['activo', 'inactivo'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Relatório de produtos gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Relatório de produtos PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function produtos(RelatorioRequest $request): JsonResponse
+    public function produtos(RelatorioProdutosRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório de produtos gerado com sucesso.',
-            'data' => $this->relatoriosService->produtos($request->validated()),
-        ]);
+        return $this->render('produtos', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/stock',
-        summary: 'Consultar relatório de stock',
-        description: 'Retorna o estado actual do stock, alertas e movimentos no período.',
+        summary: 'Gerar relatório de stock em PDF',
+        description: 'situacao_stock aceita baixo, esgotado ou normal.',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'produto_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'categoria_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'tipo_movimento', in: 'query', schema: new OA\Schema(type: 'string', enum: ['entrada', 'saida', 'ajuste'])),
+            new OA\Parameter(name: 'situacao_stock', in: 'query', schema: new OA\Schema(type: 'string', enum: ['baixo', 'esgotado', 'normal'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Relatório de stock gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Relatório de stock PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function stock(RelatorioRequest $request): JsonResponse
+    public function stock(RelatorioStockRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório de stock gerado com sucesso.',
-            'data' => $this->relatoriosService->stock($request->validated()),
-        ]);
+        return $this->render('stock', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/clientes',
-        summary: 'Consultar relatório de clientes',
-        description: 'Retorna indicadores e detalhes de compras dos clientes.',
+        summary: 'Gerar relatório de clientes em PDF',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'cliente_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'tipo_cliente', in: 'query', schema: new OA\Schema(type: 'string', enum: ['particular', 'empresa'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Relatório de clientes gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Relatório de clientes PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function clientes(RelatorioRequest $request): JsonResponse
+    public function clientes(RelatorioClientesRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório de clientes gerado com sucesso.',
-            'data' => $this->relatoriosService->clientes($request->validated()),
-        ]);
+        return $this->render('clientes', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/facturas',
-        summary: 'Consultar relatório de facturas',
-        description: 'Retorna indicadores de facturas emitidas e canceladas.',
+        summary: 'Gerar relatório de facturas em PDF',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'cliente_id', in: 'query', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'estado', in: 'query', schema: new OA\Schema(type: 'string', enum: ['emitida', 'cancelada'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(response: 200, description: 'Relatório de facturas gerado com sucesso.', content: new OA\JsonContent(ref: '#/components/schemas/RelatorioResposta')),
+            new OA\Response(response: 200, description: 'Relatório de facturas PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para consultar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function facturas(RelatorioRequest $request): JsonResponse
+    public function facturas(RelatorioFacturasRequest $request): Response
     {
-        return response()->json([
-            'status' => true,
-            'message' => 'Relatório de facturas gerado com sucesso.',
-            'data' => $this->relatoriosService->facturas($request->validated()),
-        ]);
+        return $this->render('facturas', $request);
     }
 
     #[OA\Get(
         path: '/api/v1/relatorios/{tipo}/pdf',
-        summary: 'Exportar relatório em PDF',
-        description: 'Gera um PDF de um dos relatórios disponíveis. Por omissão, o PDF é apresentado no navegador; use download=true para o descarregar.',
+        summary: 'Visualizar ou descarregar relatório em PDF',
+        description: 'Os filtros específicos são os mesmos do endpoint directo do tipo indicado. Enviar filtros de outro relatório resulta em erro 422.',
         security: [['bearerAuth' => []]],
         tags: ['Relatórios'],
         parameters: [
-            new OA\Parameter(name: 'tipo', in: 'path', required: true, description: 'Tipo de relatório a exportar.', schema: new OA\Schema(type: 'string', enum: ['dashboard', 'vendas', 'pagamentos', 'produtos', 'stock', 'clientes', 'facturas'], example: 'vendas')),
-            new OA\Parameter(name: 'periodo', in: 'query', description: 'Período do relatório.', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal', example: 'mensal')),
-            new OA\Parameter(name: 'data_inicio', in: 'query', description: 'Data inicial (use com data_fim para definir um intervalo personalizado).', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-01')),
-            new OA\Parameter(name: 'data_fim', in: 'query', description: 'Data final; não pode ser anterior a data_inicio.', schema: new OA\Schema(type: 'string', format: 'date', example: '2026-10-31')),
-            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Filtrar por ID do cliente.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Filtrar por ID do operador.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Filtrar por ID do produto.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Filtrar por ID do método de pagamento.', schema: new OA\Schema(type: 'integer', minimum: 1, example: 1)),
-            new OA\Parameter(name: 'download', in: 'query', description: 'Descarregar o PDF em vez de o apresentar no navegador.', schema: new OA\Schema(type: 'boolean', default: false, example: true)),
+            new OA\Parameter(name: 'tipo', in: 'path', required: true, schema: new OA\Schema(type: 'string', enum: ['dashboard', 'vendas', 'pagamentos', 'produtos', 'stock', 'clientes', 'facturas'])),
+            new OA\Parameter(name: 'periodo', in: 'query', schema: new OA\Schema(type: 'string', enum: ['diario', 'semanal', 'mensal', 'anual', 'personalizado'], default: 'mensal')),
+            new OA\Parameter(name: 'data_inicio', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'data_fim', in: 'query', schema: new OA\Schema(type: 'string', format: 'date')),
+            new OA\Parameter(name: 'cliente_id', in: 'query', description: 'Relatórios de vendas, pagamentos, clientes e facturas.', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'operador_id', in: 'query', description: 'Relatórios de vendas e pagamentos.', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'produto_id', in: 'query', description: 'Relatórios de vendas, produtos e stock.', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'categoria_id', in: 'query', description: 'Relatórios de produtos e stock.', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'metodo_pagamento_id', in: 'query', description: 'Relatório de pagamentos.', schema: new OA\Schema(type: 'integer', minimum: 1)),
+            new OA\Parameter(name: 'estado', in: 'query', description: 'Estado permitido pelo relatório indicado.', schema: new OA\Schema(type: 'string', enum: ['pendente', 'concluida', 'cancelada', 'confirmado', 'cancelado', 'activo', 'inactivo', 'emitida'])),
+            new OA\Parameter(name: 'tipo_movimento', in: 'query', description: 'Relatório de stock: entrada, saida ou ajuste.', schema: new OA\Schema(type: 'string', enum: ['entrada', 'saida', 'ajuste'])),
+            new OA\Parameter(name: 'situacao_stock', in: 'query', description: 'Relatório de stock: baixo, esgotado ou normal.', schema: new OA\Schema(type: 'string', enum: ['baixo', 'esgotado', 'normal'])),
+            new OA\Parameter(name: 'tipo_cliente', in: 'query', description: 'Relatório de clientes: particular ou empresa.', schema: new OA\Schema(type: 'string', enum: ['particular', 'empresa'])),
+            new OA\Parameter(name: 'download', in: 'query', schema: new OA\Schema(type: 'boolean', default: false)),
         ],
         responses: [
-            new OA\Response(
-                response: 200,
-                description: 'PDF do relatório gerado com sucesso.',
-                content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))
-            ),
+            new OA\Response(response: 200, description: 'Relatório PDF.', content: new OA\MediaType(mediaType: 'application/pdf', schema: new OA\Schema(type: 'string', format: 'binary'))),
             new OA\Response(response: 401, description: 'Não autenticado.'),
-            new OA\Response(response: 403, description: 'Sem permissão para exportar relatórios.'),
+            new OA\Response(response: 403, description: 'Sem permissão.'),
+            new OA\Response(response: 404, description: 'Tipo de relatório inválido.'),
             new OA\Response(response: 422, description: 'Filtros inválidos.'),
         ]
     )]
-    public function pdf(string $tipo, RelatorioRequest $request): mixed
+    public function pdf(string $tipo, Request $request): Response
     {
-        $download = (bool) $request->boolean('download', false);
+        $requestClass = match ($tipo) {
+            'dashboard' => RelatorioDashboardRequest::class,
+            'vendas' => RelatorioVendasRequest::class,
+            'pagamentos' => RelatorioPagamentosRequest::class,
+            'produtos' => RelatorioProdutosRequest::class,
+            'stock' => RelatorioStockRequest::class,
+            'clientes' => RelatorioClientesRequest::class,
+            'facturas' => RelatorioFacturasRequest::class,
+            default => abort(404, 'Tipo de relatório inválido.'),
+        };
+        /** @var BaseRelatorioRequest $validatedRequest */
+        $validatedRequest = app($requestClass);
 
-        return $this->relatoriosService->exportPdf($tipo, $request->validated(), $download);
+        return $this->render($tipo, $validatedRequest);
+    }
+
+    private function render(string $type, BaseRelatorioRequest $request): Response
+    {
+        return $this->relatoriosService->exportPdf(
+            $type,
+            $request->validated(),
+            $request->boolean('download'),
+            $request->user()?->name
+        );
     }
 }

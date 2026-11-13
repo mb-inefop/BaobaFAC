@@ -27,6 +27,10 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
+            'BI' => fake()->unique()->numerify('#######').'LA'.fake()->numerify('###'),
+            'telefone' => (int) fake()->numerify('9########'),
+            'pin_caixa' => fake()->numerify('####'),
+            'estado' => 'Activo',
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),

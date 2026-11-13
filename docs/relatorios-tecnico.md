@@ -1,86 +1,62 @@
 # Relatórios do BaobaFac
 
-## Visão geral
+## Arquitectura
 
-O módulo de relatórios do BaobaFac foi implementado como parte da camada de gestão comercial da API. A sua finalidade é consolidar a informação existente em vendas, pagamentos, facturas, produtos, stock e clientes num conjunto de endpoints para consulta analítica e exportação em PDF.
+Os relatórios seguem Controller → Service → Repository. Os Form Requests específicos validam os filtros, o Repository executa as consultas e agregações, o Service prepara os indicadores e observações, e as views Blade apresentam os documentos PDF. Os PDFs dos relatórios são gerados com Spatie Browsershot/Puppeteer e Chromium headless; as facturas continuam a usar DomPDF.
 
-Este módulo usa a mesma arquitectura do restante sistema: Controller → Service → Repository → Database. As regras de negócio e agregações são tratadas no Service, enquanto as consultas e agregações SQL ficam no Repository. Os Controllers apenas recebem a requisição HTTP, validam/normalizam os filtros e devolvem uma resposta JSON consistente.
+Todos os endpoints apresentam o PDF no navegador por omissão. O parâmetro `download=true` força a transferência do ficheiro. Os PDFs incluem identificação e logótipo da empresa quando configurado, título, período, data/hora de emissão, utilizador, indicadores, tabelas, observações, rodapé e numeração de páginas. Um relatório vazio continua a produzir um PDF válido com essa indicação.
 
-## Arquitetura
+## Endpoints
 
-### Fluxo de uma requisição
+Todos os endpoints abaixo são `GET`, requerem autenticação e devolvem `application/pdf`.
 
-1. O cliente chama um endpoint da API, por exemplo `GET /api/v1/relatorios/vendas`.
-2. O `RelatoriosController` recebe a requisição e usa o `RelatorioRequest` para validar filtros como `periodo`, `data_inicio` e `data_fim`.
-3. O Controller chama o `RelatoriosService`, que coordena o processamento dos dados e aplica regras de agregação.
-4. O Service usa o `RelatoriosRepository` para aceder aos modelos e executar queries de agregação.
-5. O resultado é devolvido em JSON, com a estrutura geral `status`, `message` e `data`.
+| Endpoint | Filtros específicos |
+|---|---|
+| `/api/v1/relatorios/dashboard` | Apenas período |
+| `/api/v1/relatorios/vendas` | `cliente_id`, `operador_id`, `produto_id`, `estado` (`pendente`, `concluida`, `cancelada`) |
+| `/api/v1/relatorios/pagamentos` | `cliente_id`, `operador_id`, `metodo_pagamento_id`, `estado` (`pendente`, `confirmado`, `cancelado`) |
+| `/api/v1/relatorios/produtos` | `produto_id`, `categoria_id`, `estado` (`activo`, `inactivo`) |
+| `/api/v1/relatorios/stock` | `produto_id`, `categoria_id`, `tipo_movimento` (`entrada`, `saida`, `ajuste`), `situacao_stock` (`baixo`, `esgotado`, `normal`) |
+| `/api/v1/relatorios/clientes` | `cliente_id`, `tipo_cliente` (`particular`, `empresa`) |
+| `/api/v1/relatorios/facturas` | `cliente_id`, `estado` (`emitida`, `cancelada`) |
+| `/api/v1/relatorios/{tipo}/pdf` | Mantido como endpoint compatível; os filtros aceites dependem de `tipo` |
 
-## Estrutura dos ficheiros
+Todos aceitam `periodo` (`diario`, `semanal`, `mensal`, `anual` ou `personalizado`), `data_inicio`, `data_fim` e `download`. O padrão é mensal. O período personalizado exige ambas as datas, no formato `YYYY-MM-DD`; a data final não pode anteceder a inicial. Os identificadores têm de existir.
 
-- `app/Http/Controllers/RelatoriosController.php`: expõe os endpoints de consulta e PDF.
-- `app/Http/Requests/RelatorioRequest.php`: valida os filtros e rejeita combinações inválidas.
-- `app/Services/RelatoriosService.php`: calcula os indicadores e consolida os dados por relatório.
-- `app/Repositories/RelatoriosRepository.php`: encapsula as queries de agregação e os filtros temporais.
-- `docs/relatorios-tecnico.md`: documentação técnica do módulo.
+## Regras dos indicadores
 
-## Principais métodos
+- Vendas, clientes e produtos usam itens de vendas concluídas para indicadores de actividade e comercialização. A data comercial da venda é o seu `updated_at`, usado no fluxo de conclusão existente.
+- Os pagamentos são filtrados por `confirmado_em` quando disponível e, para estados sem confirmação, pelo `created_at`. Só pagamentos confirmados contam como recebimentos. O valor em dívida é calculado sobre vendas concluídas do período, deduzindo pagamentos confirmados associados a cada venda.
+- Facturas são filtradas pela data `data_emissao`; valor facturado e IVA correspondem a documentos emitidos. Cancelamentos são apresentados separadamente.
+- O saldo de stock é o saldo actual. Entradas, saídas e ajustes são os movimentos registados no intervalo seleccionado.
+- Clientes recorrentes são os que têm pelo menos duas compras concluídas no período.
 
-### `RelatoriosController::dashboard`
+Os valores vendidos, facturados e recebidos são indicadores diferentes e não são somados entre si.
 
-Gera o dashboard geral com indicadores do negócio e dados para gráficos.
+## Implementação
 
-### `RelatoriosController::vendas`
+- `app/Http/Controllers/RelatoriosController.php`: endpoints PDF e documentação OpenAPI.
+- `app/Http/Requests/Relatorios/`: validação de filtros por relatório.
+- `app/Services/RelatoriosService.php`: normalização temporal, indicadores e preparação do documento.
+- `app/Repositories/RelatoriosRepository.php`: consultas, agregações e filtros.
+- `resources/views/relatorios/pdf.blade.php`: apresentação e paginação do PDF.
 
-Gera o relatório de vendas com totais, contagens por estado, ticket médio e detalhe de produtos mais vendidos.
+## Browsershot, Chart.js e Ubuntu
 
-### `RelatoriosController::pagamentos`
+Browsershot v5 requer PHP 8.2+, Node.js 22+ e Puppeteer 23+. O projecto declara `spatie/browsershot`, `puppeteer` e `chart.js` como dependências. No ambiente Ubuntu, instale Node 22 ou superior, depois execute na raiz do projecto:
 
-Calcula o montante confirmado, pendente e cancelado, bem como trocos e valores por método de pagamento.
+```bash
+npm install
+npx puppeteer browsers install chrome
+```
 
-### `RelatoriosController::produtos`
+O Chrome headless requer as bibliotecas do sistema. Em Ubuntu 24.04:
 
-Agrupa a informação de produtos, incluindo quantidade total comercializada, produtos activos, inactivos e valor comercializado por artigo.
+```bash
+sudo apt update
+sudo apt install libasound2t64 libatk1.0-0 libatk-bridge2.0-0 libcairo2 libcups2 libdbus-1-3 libexpat1 libfontconfig1 libgbm1 libgcc1 libglib2.0-0 libgtk-3-0 libnspr4 libpango-1.0-0 libpangocairo-1.0-0 libstdc++6 libx11-6 libx11-xcb1 libxcb1 libxcomposite1 libxcursor1 libxdamage1 libxext6 libxfixes3 libxi6 libxrandr2 libxrender1 libxss1 libxtst6
+```
 
-### `RelatoriosController::stock`
+Em Ubuntu 22.04, use `libasound2` no lugar de `libasound2t64`. O utilizador que executa PHP-FPM/queue precisa de acesso ao binário Node, às dependências instaladas em `node_modules` e ao Chrome descarregado pelo Puppeteer. Se `node` não estiver no `PATH` desse utilizador, defina `BROWSERSHOT_NODE_BINARY` com o caminho absoluto. Se for necessário usar uma instalação específica do Chrome, defina `BROWSERSHOT_CHROME_PATH`. `BROWSERSHOT_NODE_MODULE_PATH` por omissão aponta para `base_path('node_modules')`; `BROWSERSHOT_TIMEOUT` e `BROWSERSHOT_CHARTS_TIMEOUT` configuram os limites de execução.
 
-Recupera dados de stock actual, alertas de stock baixo, produtos esgotados e histórico de movimentos.
-
-### `RelatoriosController::clientes`
-
-Agrupa clientes por compras no período, clientes sem compras e principais clientes por volume de compras.
-
-### `RelatoriosController::facturas`
-
-Calcula a facturação emitida, o IVA e o detalhe de facturas por cliente/período.
-
-## Filtros disponíveis
-
-- `periodo`: `diario`, `semanal`, `mensal`, `anual`, `personalizado`
-- `data_inicio`
-- `data_fim`
-- `cliente_id`
-- `operador_id`
-- `produto_id`
-- `metodo_pagamento_id`
-
-A definição dos critérios de data usa a coluna de timestamps disponíveis em cada tabela do sistema: vendas usam `updated_at`, pagamentos usam `confirmado_em`, facturas usam `data_emissao` e stock usa `created_at` para movimentos.
-
-## Critério para clientes recorrentes
-
-Neste módulo, um cliente é considerado recorrente quando efetuou pelo menos duas vendas concluídas no período filtrado.
-
-## Endpoints implementados
-
-- `GET /api/v1/relatorios/dashboard`
-- `GET /api/v1/relatorios/vendas`
-- `GET /api/v1/relatorios/pagamentos`
-- `GET /api/v1/relatorios/produtos`
-- `GET /api/v1/relatorios/stock`
-- `GET /api/v1/relatorios/clientes`
-- `GET /api/v1/relatorios/facturas`
-- `GET /api/v1/relatorios/{tipo}/pdf`
-
-## Observações
-
-A implementação foi pensada para ser compatível com a arquitetura existente do BaobaFac e com os modelos já definidos. Quando houver dados insuficientes para uma análise, o módulo devolve zero ou lista vazia em vez de inventar conclusões.
+Em sistemas onde o AppArmor bloqueia o sandbox de Chrome para utilizadores sem privilégios, configure as permissões de user namespaces de acordo com a política de segurança do servidor e a documentação da distribuição. Não desactive o sandbox do Chromium globalmente. Os gráficos usam Chart.js instalado localmente, sem depender de CDN. Browsershot aguarda `window.__reportChartsReady` antes de imprimir; quando não há dados para gráficos, omite a biblioteca e os canvas e ainda gera o PDF normalmente.
