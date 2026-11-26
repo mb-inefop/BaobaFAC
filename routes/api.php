@@ -49,6 +49,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/users', [UserController::class, 'store'])->middleware('role:admin');
         Route::put('/users/{id}', [UserController::class, 'update'])->middleware('role:admin');
         Route::patch('/users/{id}', [UserController::class, 'update'])->middleware('role:admin');
+        Route::post('/users/{user}/authorization-credential/qr-code', [UserController::class, 'authorizationCredentialQrCode'])->middleware('role:admin|gerente');
 
         // Rotas de categorias.
         Route::get('/categorias', [CategoriaController::class, 'index'])->middleware('role:admin|gerente|caixa');
@@ -117,7 +118,8 @@ Route::prefix('v1')->group(function () {
         Route::post('/venda-itens', [VendaItensController::class, 'store'])->middleware('role:admin|gerente|caixa');
         Route::put('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
         Route::patch('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
-        Route::delete('/venda-itens/{id}', [VendaItensController::class, 'destroy'])->middleware('role:admin|gerente|caixa');
+        Route::delete('/venda-itens/{id}', [VendaItensController::class, 'destroy'])
+            ->middleware(['role:admin|gerente|caixa', 'throttle:10,1']);
 
         Route::get('/metodos-pagamento', [MetodoPagamentoController::class, 'index'])->middleware('role:admin|gerente|caixa');
         Route::post('/metodos-pagamento', [MetodoPagamentoController::class, 'store'])->middleware('role:admin');

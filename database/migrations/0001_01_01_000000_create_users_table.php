@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->string('BI')->unique();
             $table->string('foto')->nullable();
-            $table->integer('pin_caixa')->nullable();
+            $table->string('pin_caixa', 255)->nullable();
             $table->enum('estado', ['Activo', 'Inactivo'])->default('Activo');
             $table->integer('telefone')->nullable();
             $table->timestamp('ultimo_login')->nullable();

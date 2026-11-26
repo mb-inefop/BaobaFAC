@@ -29,7 +29,7 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'BI' => fake()->unique()->numerify('#######').'LA'.fake()->numerify('###'),
             'telefone' => (int) fake()->numerify('9########'),
-            'pin_caixa' => fake()->numerify('####'),
+            'pin_caixa' => null,
             'estado' => 'Activo',
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),

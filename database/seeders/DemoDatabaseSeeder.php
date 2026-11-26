@@ -186,7 +186,6 @@ class DemoDatabaseSeeder extends Seeder
             'email' => $email,
             'BI' => sprintf('%07dDM%03d', $index, $index),
             'telefone' => 923000000 + $index,
-            'pin_caixa' => $role === 'caixa' ? (string) (1000 + $index) : null,
             'estado' => 'Activo',
             'password' => self::DEMO_PASSWORD,
         ])->getAttributes();

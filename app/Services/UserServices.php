@@ -6,6 +6,8 @@ use App\Models\User;
 use App\Repositories\UserRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 
 class UserServices
 {
@@ -20,7 +22,8 @@ class UserServices
 
     public function findOne(int $id): User
     {
-        return $this->userRepository->findOne($id);
+
+        return  $this->userRepository->findOne($id);
     }
 
     public function create(array $userRequest): User
@@ -28,9 +31,11 @@ class UserServices
         return DB::transaction(function () use ($userRequest) {
             $role = $userRequest['role'];
             unset($userRequest['role']);
+            unset($userRequest['pin_caixa']);
             $user = $this->userRepository->create($userRequest);
 
             $user->assignRole($role);
+            $this->syncAuthorizationCredential($user);
             app(AuditoriaServices::class)->record('Utilizadores', 'Criação de utilizador', $user->id);
             app(AuditoriaServices::class)->record(
                 'Utilizadores',
@@ -59,8 +64,10 @@ class UserServices
                 && $userRequest['estado'] === 'Inactivo'
                 && $user->estado !== 'Inactivo';
             unset($userRequest['role']);
+            unset($userRequest['pin_caixa']);
 
             $updatedUser = $this->userRepository->update($user, $userRequest);
+            $this->syncAuthorizationCredential($updatedUser);
 
             if ($userRequest !== []) {
                 app(AuditoriaServices::class)->record(
@@ -80,6 +87,81 @@ class UserServices
 
             return $updatedUser;
         });
+    }
+
+    public function emitAuthorizationCredential(int $id): array
+    {
+        return DB::transaction(function () use ($id): array {
+            $user = $this->userRepository->findOne($id);
+            $this->assertAuthorizedCredentialUser($user);
+
+            $credential = $this->generateCredential();
+            $this->userRepository->update($user, ['pin_caixa' => Hash::make($credential)]);
+
+            app(AuditoriaServices::class)->record(
+                'Utilizadores',
+                'Emissão ou regeneração da credencial de autorização',
+                $user->id
+            );
+
+            return [
+                'user' => $user->fresh(),
+                'credencial' => $credential,
+            ];
+        });
+    }
+
+    private function generateCredential(): string
+    {
+        return rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    }
+
+    public function validateAuthorizationCredential(string $credential): ?User
+    {
+        if (trim($credential) === '') {
+            return null;
+        }
+
+        foreach ($this->userRepository->getAuthorizationCredentialCandidates() as $user) {
+            if (! $user->hasAnyRole(['admin', 'gerente'])) {
+                continue;
+            }
+
+            if (Hash::check($credential, (string) $user->pin_caixa)) {
+                return $user;
+            }
+        }
+
+        return null;
+    }
+
+    private function syncAuthorizationCredential(User $user): void
+    {
+        if (
+            $user->estado !== 'Activo'
+            || ! $user->hasAnyRole(['admin', 'gerente'])
+        ) {
+            if ($user->pin_caixa) {
+                $this->userRepository->update($user, ['pin_caixa' => null]);
+            }
+
+            return;
+        }
+    }
+
+    private function assertAuthorizedCredentialUser(User $user): void
+    {
+        if (! $user->hasAnyRole(['admin', 'gerente'])) {
+            throw ValidationException::withMessages([
+                'credencial' => 'A credencial só pode ser atribuída a administradores ou gerentes.',
+            ]);
+        }
+
+        if ($user->estado !== 'Activo') {
+            throw ValidationException::withMessages([
+                'credencial' => 'A credencial pertence a um utilizador inactivo.',
+            ]);
+        }
     }
 
     public function delete(int $id): bool

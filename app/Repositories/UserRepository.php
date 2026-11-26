@@ -31,4 +31,13 @@ class UserRepository
         return (bool) $user->delete();
     }
 
+    public function getAuthorizationCredentialCandidates()
+    {
+        return User::query()
+            ->whereIn('estado', ['Activo'])
+            ->whereNotNull('pin_caixa')
+            ->with('roles')
+            ->get();
+    }
+
 }

@@ -11,6 +11,7 @@ use App\Repositories\ProdutoRepository;
 use App\Repositories\VendaItemRepository;
 use App\Repositories\VendaRepository;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,6 +23,7 @@ class VendaItemServices
         private VendaItemRepository $vendaItemRepository,
         private ProdutoRepository $produtoRepository,
         private VendaRepository $vendaRepository,
+        private UserServices $userServices,
     ) {}
 
     public function getAll(): Collection
@@ -88,9 +90,17 @@ class VendaItemServices
         });
     }
 
-    public function delete(int $id): bool
+    public function delete(int $id, string $credencial, ?string $motivo = null): array
     {
-        return DB::transaction(function () use ($id): bool {
+        return DB::transaction(function () use ($id, $credencial, $motivo): array {
+            $autorizador = $this->userServices->validateAuthorizationCredential($credencial);
+
+            if (! $autorizador) {
+                throw ValidationException::withMessages([
+                    'credencial' => 'Credencial de autorização inválida.',
+                ]);
+            }
+
             $itemAtual = $this->vendaItemRepository->findOne($id);
             $venda = $this->vendaRepository->findOneForUpdate((int) $itemAtual->venda_id);
             $this->assertVendaPendente($venda);
@@ -99,10 +109,22 @@ class VendaItemServices
 
             if ($deleted) {
                 $this->recalcularTotaisDaVenda($venda);
-                app(AuditoriaServices::class)->record('Vendas', 'Remoção de item da venda', $venda->id);
+                app(AuditoriaServices::class)->recordAuthorizationRemoval(
+                    'Vendas',
+                    'Remoção de item da venda mediante autorização QR',
+                    $venda->id,
+                    $vendaItem->id,
+                    (int) Auth::id(),
+                    $autorizador->id,
+                    $motivo
+                );
             }
 
-            return $deleted;
+            return [
+                'item_id' => $vendaItem->id,
+                'venda_id' => $venda->id,
+                'autorizado_por' => $autorizador->name,
+            ];
         });
     }
 

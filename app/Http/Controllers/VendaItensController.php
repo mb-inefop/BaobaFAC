@@ -178,24 +178,41 @@ class VendaItensController extends Controller
     #[OA\Delete(
         path: '/api/v1/venda-itens/{id}',
         summary: 'Eliminar item de venda',
-        description: 'Elimina o item de venda indicado.',
+        description: 'Elimina um item apenas quando a venda estiver pendente e a credencial QR representar um administrador ou gerente activo.',
         security: [['bearerAuth' => []]],
         tags: ['Itens de venda'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(
+            required: ['credencial'],
+            properties: [
+                new OA\Property(property: 'credencial', type: 'string', minLength: 32, example: 'CredencialSecretaDoQRCode'),
+                new OA\Property(property: 'motivo', type: 'string', nullable: true, example: 'Produto registado incorretamente'),
+            ]
+        )),
         responses: [
-            new OA\Response(response: 200, description: 'Item de venda eliminado'),
+            new OA\Response(response: 200, description: 'Item de venda eliminado com autorização'),
             new OA\Response(response: 404, description: 'Item de venda não encontrado'),
-            new OA\Response(response: 422, description: 'A venda associada não está pendente'),
+            new OA\Response(response: 422, description: 'Credencial inválida ou venda que não permite alterações'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
-    public function destroy(int $id): JsonResponse
+    public function destroy(VendaItemRequest $request, int $id): JsonResponse
     {
-        $this->vendaItemServices->delete($id);
+        $validated = $request->validated();
+        $result = $this->vendaItemServices->delete(
+            $id,
+            $validated['credencial'],
+            $validated['motivo'] ?? null
+        );
 
         return response()->json([
             'status' => true,
             'message' => 'Item de venda eliminado com sucesso.',
+            'data' => [
+                'item_id' => $result['item_id'],
+                'venda_id' => $result['venda_id'],
+                'autorizado_por' => $result['autorizado_por'],
+            ],
         ]);
     }
 }

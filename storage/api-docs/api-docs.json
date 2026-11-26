@@ -4080,11 +4080,6 @@
                                         "type": "integer",
                                         "example": 927727277
                                     },
-                                    "pin_caixa": {
-                                        "type": "integer",
-                                        "example": 55555,
-                                        "nullable": true
-                                    },
                                     "role": {
                                         "type": "role",
                                         "example": "admin"
@@ -4223,10 +4218,6 @@
                                     "telefone": {
                                         "type": "integer"
                                     },
-                                    "pin_caixa": {
-                                        "type": "integer",
-                                        "nullable": true
-                                    },
                                     "role": {
                                         "type": "role"
                                     },
@@ -4341,6 +4332,56 @@
                                 }
                             }
                         }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/v1/users/{user}/authorization-credential/qr-code": {
+            "post": {
+                "tags": [
+                    "Utilizadores"
+                ],
+                "summary": "Emitir ou regenerar QR Code de autorização",
+                "description": "Gera uma nova credencial aleatória, substitui o hash anterior e devolve exclusivamente o QR Code SVG. Administradores podem emitir para qualquer utilizador elegível; gestores podem emitir para si próprios.",
+                "operationId": "ac97f845b85f6c7a297f7777e053d82d",
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "QR Code SVG da credencial emitida",
+                        "content": {
+                            "image/svg+xml": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Utilizador autenticado não pode emitir esta credencial"
+                    },
+                    "422": {
+                        "description": "Utilizador inactivo ou sem role autorizada"
+                    },
+                    "404": {
+                        "description": "Utilizador não encontrado"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
                     }
                 },
                 "security": [
@@ -4532,7 +4573,7 @@
                     "Itens de venda"
                 ],
                 "summary": "Eliminar item de venda",
-                "description": "Elimina o item de venda indicado.",
+                "description": "Elimina um item apenas quando a venda estiver pendente e a credencial QR representar um administrador ou gerente activo.",
                 "operationId": "ce67299ec30d84885ace73ba7d50b42a",
                 "parameters": [
                     {
@@ -4544,15 +4585,40 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "credencial"
+                                ],
+                                "properties": {
+                                    "credencial": {
+                                        "type": "string",
+                                        "example": "CredencialSecretaDoQRCode",
+                                        "minLength": 32
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "example": "Produto registado incorretamente",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
-                        "description": "Item de venda eliminado"
+                        "description": "Item de venda eliminado com autorização"
                     },
                     "404": {
                         "description": "Item de venda não encontrado"
                     },
                     "422": {
-                        "description": "A venda associada não está pendente"
+                        "description": "Credencial inválida ou venda que não permite alterações"
                     },
                     "401": {
                         "description": "Não autenticado"

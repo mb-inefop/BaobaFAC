@@ -57,12 +57,10 @@ public function rules(): array
                 'digits:9',
             ],
             'pin_caixa' => [
-                'nullable',
-                'digits_between:4,6',
+                'prohibited',
             ],
             'role' => [
-                'sometimes',
-                 'required',
+                $this->isMethod('POST') ? 'required' : 'sometimes',
                  'string', 
                 Rule::in(['admin', 'gerente', 'caixa']),
             ],
@@ -105,7 +103,7 @@ public function rules(): array
             'telefone.digits'   => 'O telefone deve ter exactamente :digits dígitos.',
 
             // pin_caixa
-            'pin_caixa.digits_between' => 'O PIN da caixa deve ter entre :min e :max dígitos.',
+            'pin_caixa.prohibited' => 'A credencial de autorização não pode ser definida pelo cliente.',
 
 
             // estado

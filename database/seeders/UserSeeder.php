@@ -22,7 +22,6 @@ class UserSeeder extends Seeder
                'email'=>'bartolomeunhongo@gmail.com', 
                'BI'=>'0092772LA010',
                'telefone'=>927727277,
-               'pin_caixa'=>241250,
                'ultimo_login'=>now(),
                'estado'=>'Activo',
                'password'=>Hash::make('12345678')
@@ -36,7 +35,6 @@ class UserSeeder extends Seeder
                'email'=>'Paula.Silva@gmail.com', 
                'BI'=>'0099872LA220',
                'telefone'=>927727277,
-               'pin_caixa'=>55555,
                 'ultimo_login'=>now(),
                'estado'=>'Activo',
                'password'=>Hash::make('12345678')

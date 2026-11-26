@@ -15,17 +15,20 @@ class VendaItemRequest extends FormRequest
     {
         $isCreate = $this->isMethod('POST');
         $isPatch = $this->isMethod('PATCH');
+        $isDelete = $this->isMethod('DELETE');
         $required = $isPatch ? 'sometimes' : 'required';
 
         $rules = [
-            'produto_id' => [$required, 'integer', 'exists:produtos,id'],
-            'quantidade' => [$required, 'integer', 'min:1'],
+            'produto_id' => $isDelete ? ['prohibited'] : [$required, 'integer', 'exists:produtos,id'],
+            'quantidade' => $isDelete ? ['prohibited'] : [$required, 'integer', 'min:1'],
             'desconto' => ['sometimes', 'numeric', 'between:0,100', 'decimal:0,2'],
             'preco_unitario' => ['prohibited'],
             'taxa_iva' => ['prohibited'],
             'valor_iva' => ['prohibited'],
             'subtotal' => ['prohibited'],
             'total' => ['prohibited'],
+            'credencial' => $isDelete ? ['required', 'string', 'min:32', 'max:255'] : ['prohibited'],
+            'motivo' => $isDelete ? ['sometimes', 'string', 'max:255'] : ['prohibited'],
         ];
 
         if ($isCreate) {
@@ -56,6 +59,11 @@ class VendaItemRequest extends FormRequest
             'valor_iva.prohibited' => 'O valor do IVA é calculado pelo backend.',
             'subtotal.prohibited' => 'O subtotal é calculado pelo backend.',
             'total.prohibited' => 'O total é calculado pelo backend.',
+            'credencial.required' => 'A credencial de autorização é obrigatória.',
+            'credencial.string' => 'A credencial de autorização deve ser um texto.',
+            'credencial.min' => 'A credencial de autorização é inválida.',
+            'credencial.max' => 'A credencial de autorização é inválida.',
+            'motivo.max' => 'O motivo não pode ter mais de 255 caracteres.',
         ];
     }
 }

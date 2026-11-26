@@ -47,4 +47,26 @@ class AuditoriaServices
             'entidade_id' => $entityId,
         ]);
     }
+
+    public function recordAuthorizationRemoval(
+        string $module,
+        string $operation,
+        int $saleId,
+        int $itemId,
+        int $operatorId,
+        int $authorizerId,
+        ?string $reason
+    ): auditoria {
+        return $this->auditoriaRepository->create([
+            'operacao_realizada' => Str::limit($operation, 255, ''),
+            'modulo_alterado' => $module,
+            'user_id' => $operatorId,
+            'entidade_id' => $saleId,
+            'operador_id' => $operatorId,
+            'autorizado_por' => $authorizerId,
+            'venda_id' => $saleId,
+            'item_id' => $itemId,
+            'motivo' => $reason,
+        ]);
+    }
 }
