@@ -22,6 +22,16 @@ class VendaItemRepository
         return VendaItem::query()->lockForUpdate()->findOrFail($id);
     }
 
+    public function forSaleProductForUpdate(int $vendaId, int $produtoId): Collection
+    {
+        return VendaItem::query()
+            ->where('venda_id', $vendaId)
+            ->where('produto_id', $produtoId)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
     public function create(array $data): VendaItem
     {
         return VendaItem::create($data);

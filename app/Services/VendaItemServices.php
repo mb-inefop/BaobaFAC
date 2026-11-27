@@ -11,6 +11,7 @@ use App\Repositories\ProdutoRepository;
 use App\Repositories\VendaItemRepository;
 use App\Repositories\VendaRepository;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -107,9 +108,14 @@ class VendaItemServices
         });
     }
 
-    public function delete(int $id, string $credencial, ?string $motivo = null): array
-    {
-        return DB::transaction(function () use ($id, $credencial, $motivo): array {
+    public function delete(
+        int $vendaId,
+        int $produtoId,
+        string $credencial,
+        ?int $quantidade = null,
+        ?string $motivo = null
+    ): array {
+        return DB::transaction(function () use ($vendaId, $produtoId, $credencial, $quantidade, $motivo): array {
             $autorizador = $this->userServices->validateAuthorizationCredential($credencial);
 
             if (! $autorizador) {
@@ -118,31 +124,86 @@ class VendaItemServices
                 ]);
             }
 
-            $itemAtual = $this->vendaItemRepository->findOne($id);
-            $venda = $this->vendaRepository->findOneForUpdate((int) $itemAtual->venda_id);
+            $venda = $this->vendaRepository->findOneForUpdate($vendaId);
             $this->assertVendaPendente($venda);
-            $vendaItem = $this->vendaItemRepository->findOneForUpdate($id);
-            $this->stockMovimentServices->changeReservations([
-                (int) $vendaItem->produto_id => -(int) $vendaItem->quantidade,
-            ]);
-            $deleted = $this->vendaItemRepository->delete($vendaItem);
+            $itens = $this->vendaItemRepository->forSaleProductForUpdate($venda->id, $produtoId);
 
-            if ($deleted) {
-                $this->recalcularTotaisDaVenda($venda);
-                app(AuditoriaServices::class)->recordAuthorizationRemoval(
-                    'Vendas',
-                    'Remoção de item da venda mediante autorização QR',
-                    $venda->id,
-                    $vendaItem->id,
-                    (int) Auth::id(),
-                    $autorizador->id,
-                    $motivo
-                );
+            if ($itens->isEmpty()) {
+                throw (new ModelNotFoundException)->setModel(VendaItem::class);
             }
 
+            $quantidadeDisponivel = (int) $itens->sum('quantidade');
+            $quantidadeARemover = $quantidade ?? $quantidadeDisponivel;
+
+            if ($quantidadeARemover < 1 || $quantidadeARemover > $quantidadeDisponivel) {
+                throw ValidationException::withMessages([
+                    'quantidade' => 'A quantidade a remover deve estar entre 1 e a quantidade actual do produto na venda.',
+                ]);
+            }
+
+            $remaining = $quantidadeARemover;
+            $affectedItemIds = [];
+
+            foreach ($itens as $vendaItem) {
+                if ($remaining === 0) {
+                    break;
+                }
+
+                $quantidadeActual = (int) $vendaItem->quantidade;
+                $removerDaLinha = min($remaining, $quantidadeActual);
+                $affectedItemIds[] = $vendaItem->id;
+
+                if ($removerDaLinha === $quantidadeActual) {
+                    if (! $this->vendaItemRepository->delete($vendaItem)) {
+                        throw ValidationException::withMessages([
+                            'id' => 'Não foi possível remover o item da venda.',
+                        ]);
+                    }
+
+                    app(AuditoriaServices::class)->recordAuthorizationRemoval(
+                        'Vendas',
+                        'Remoção de item da venda mediante autorização QR',
+                        $venda->id,
+                        $vendaItem->id,
+                        (int) Auth::id(),
+                        $autorizador->id,
+                        $motivo
+                    );
+                } else {
+                    $produto = $this->produtoRepository->findOneForUpdate($produtoId);
+                    $valores = $this->calcularValoresDoItem(
+                        $produto,
+                        $quantidadeActual - $removerDaLinha,
+                        $vendaItem->desconto
+                    );
+                    $this->vendaItemRepository->update($vendaItem, $valores);
+
+                    app(AuditoriaServices::class)->recordAuthorizationRemoval(
+                        'Vendas',
+                        'Redução da quantidade do item mediante autorização QR',
+                        $venda->id,
+                        $vendaItem->id,
+                        (int) Auth::id(),
+                        $autorizador->id,
+                        $motivo
+                    );
+                }
+
+                $remaining -= $removerDaLinha;
+            }
+
+            $this->stockMovimentServices->changeReservations([
+                $produtoId => -$quantidadeARemover,
+            ]);
+            $this->recalcularTotaisDaVenda($venda);
+
             return [
-                'item_id' => $vendaItem->id,
+                'item_id' => $affectedItemIds[0],
+                'item_ids' => $affectedItemIds,
                 'venda_id' => $venda->id,
+                'produto_id' => $produtoId,
+                'quantidade_removida' => $quantidadeARemover,
+                'quantidade_restante' => $quantidadeDisponivel - $quantidadeARemover,
                 'autorizado_por' => $autorizador->name,
             ];
         });

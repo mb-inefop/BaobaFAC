@@ -20,7 +20,7 @@ class VendaItemRequest extends FormRequest
 
         $rules = [
             'produto_id' => $isDelete ? ['prohibited'] : [$required, 'integer', 'exists:produtos,id'],
-            'quantidade' => $isDelete ? ['prohibited'] : [$required, 'integer', 'min:1'],
+            'quantidade' => [$isDelete ? 'sometimes' : $required, 'integer', 'min:1'],
             'desconto' => ['sometimes', 'numeric', 'between:0,100', 'decimal:0,2'],
             'preco_unitario' => ['prohibited'],
             'taxa_iva' => ['prohibited'],
@@ -29,6 +29,7 @@ class VendaItemRequest extends FormRequest
             'total' => ['prohibited'],
             'credencial' => $isDelete ? ['required', 'string', 'min:32', 'max:255'] : ['prohibited'],
             'motivo' => $isDelete ? ['sometimes', 'string', 'max:255'] : ['prohibited'],
+            'id' => $isDelete ? ['required', 'integer', 'exists:produtos,id'] : ['prohibited'],
         ];
 
         if ($isCreate) {
@@ -46,6 +47,8 @@ class VendaItemRequest extends FormRequest
             'venda_id.required' => 'A venda é obrigatória.',
             'venda_id.exists' => 'A venda seleccionada não existe.',
             'venda_id.prohibited' => 'A venda associada ao item não pode ser alterada.',
+            'id.required' => 'O produto do item a remover é obrigatório.',
+            'id.exists' => 'O produto seleccionado não existe.',
             'produto_id.required' => 'O produto é obrigatório.',
             'produto_id.exists' => 'O produto seleccionado não existe.',
             'quantidade.required' => 'A quantidade é obrigatória.',

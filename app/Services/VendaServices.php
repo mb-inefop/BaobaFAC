@@ -74,12 +74,6 @@ class VendaServices
                 ]);
             }
 
-            if ($venda->factura()->exists()) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Não é possível alterar uma venda associada a uma factura emitida.',
-                ]);
-            }
-
             if (isset($data['estado']) && $data['estado'] !== 'cancelada') {
                 throw ValidationException::withMessages([
                     'estado' => 'Só é possível cancelar uma venda pendente.',
@@ -87,18 +81,16 @@ class VendaServices
             }
 
             if (($data['estado'] ?? null) === 'cancelada') {
-                if ($this->pagamentoRepository->hasUncancelledForSale($venda->id)) {
-                    throw ValidationException::withMessages([
-                        'estado' => 'Cancele pagamentos pendentes primeiro; vendas com pagamentos confirmados exigem estorno.',
-                    ]);
-                }
-
-                $this->stockMovimentServices->changeReservations(
-                    $this->reservationChangesForSale($venda, -1)
-                );
+                return $this->cancelPendingSale($venda);
             }
 
-            $allowedData = array_intersect_key($data, array_flip(['cliente_id', 'estado']));
+            if ($venda->factura()->exists()) {
+                throw ValidationException::withMessages([
+                    'estado' => 'Não é possível alterar uma venda associada a uma factura.',
+                ]);
+            }
+
+            $allowedData = array_intersect_key($data, array_flip(['cliente_id']));
 
             return $this->vendaRepository->update($venda, $allowedData);
         });
@@ -162,30 +154,45 @@ class VendaServices
         return DB::transaction(function () use ($id): bool {
             $venda = $this->vendaRepository->findOneForUpdate($id);
 
-            if ($venda->estado === 'concluida') {
-                throw ValidationException::withMessages([
-                    'estado' => 'Uma venda concluída não pode ser eliminada.',
-                ]);
-            }
+            $this->cancelPendingSale($venda);
 
-            if ($venda->factura()->exists()) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Não é possível eliminar uma venda associada a uma factura emitida.',
-                ]);
-            }
-
-            if ($venda->pagamentos()->exists()) {
-                throw ValidationException::withMessages([
-                    'estado' => 'Não é possível eliminar uma venda com registos de pagamento.',
-                ]);
-            }
-
-            $this->stockMovimentServices->changeReservations(
-                $this->reservationChangesForSale($venda, -1)
-            );
-
-            return $this->vendaRepository->delete($venda);
+            return true;
         });
+    }
+
+    private function cancelPendingSale(vendas $venda): vendas
+    {
+        if ($venda->estado !== 'pendente') {
+            throw ValidationException::withMessages([
+                'estado' => 'Só vendas pendentes podem ser canceladas; os registos históricos são preservados.',
+            ]);
+        }
+
+        if ($this->pagamentoRepository->hasConfirmedForSale($venda->id)) {
+            throw ValidationException::withMessages([
+                'estado' => 'Vendas com pagamentos confirmados exigem estorno antes do cancelamento.',
+            ]);
+        }
+
+        $this->facturaService->cancelDraftForSale($venda->id);
+
+        foreach ($this->pagamentoRepository->pendingForSaleForUpdate($venda->id) as $pagamento) {
+            $this->pagamentoRepository->updateStatus($pagamento, 'cancelado');
+            app(AuditoriaServices::class)->record(
+                'Pagamentos',
+                'Cancelamento de pagamento por cancelamento da venda',
+                $pagamento->id
+            );
+        }
+
+        $this->stockMovimentServices->changeReservations(
+            $this->reservationChangesForSale($venda, -1)
+        );
+
+        $venda = $this->vendaRepository->updateStatus($venda, 'cancelada');
+        app(AuditoriaServices::class)->record('Vendas', 'Cancelamento de venda', $venda->id);
+
+        return $venda;
     }
 
     /**

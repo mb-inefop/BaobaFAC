@@ -47,9 +47,4 @@ class VendaRepository
 
         return $venda->refresh();
     }
-
-    public function delete(vendas $venda): bool
-    {
-        return (bool) $venda->delete();
-    }
 }

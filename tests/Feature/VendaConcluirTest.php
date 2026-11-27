@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Categoria;
 use App\Models\Empresa;
+use App\Models\Factura;
+use App\Models\FacturaItem;
 use App\Models\MetodoPagamento;
 use App\Models\Pagamento;
 use App\Models\Produtos;
@@ -209,6 +211,146 @@ class VendaConcluirTest extends TestCase
             'quantidade_reservada' => 0,
         ]);
         $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_delete_endpoint_cancels_pending_sale_records_and_preserves_history(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+        $method = $this->createPaymentMethod('electronico');
+        $paymentId = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $method->id,
+            'valor' => '20.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'pendente')
+            ->json('pagamento.id');
+        $item = $venda->itens()->firstOrFail();
+        $factura = Factura::create([
+            'venda_id' => $venda->id,
+            'codigo_factura' => 'RASC-'.uniqid(),
+            'data_emissao' => now(),
+            'empresa_nome' => 'Empresa de teste',
+            'empresa_nif' => 'NIF-'.uniqid(),
+            'empresa_endereco' => 'Luanda',
+            'subtotal' => $venda->subtotal,
+            'desconto_total' => $venda->desconto_total,
+            'total_iva' => $venda->total_iva,
+            'total' => $venda->total,
+            'estado' => 'rascunho',
+        ]);
+        FacturaItem::create([
+            'factura_id' => $factura->id,
+            'venda_item_id' => $item->id,
+            'descricao' => $item->descricao_produto,
+            'codigo_produto' => $item->codigo_produto,
+            'quantidade' => $item->quantidade,
+            'preco_unitario' => $item->preco_unitario,
+            'desconto' => $item->desconto,
+            'taxa_iva' => $item->taxa_iva,
+            'valor_iva' => $item->valor_iva,
+            'subtotal' => $item->subtotal,
+            'total' => $item->total,
+        ]);
+
+        $this->deleteJson("/api/v1/vendas/{$venda->id}")
+            ->assertOk()
+            ->assertJsonPath('message', 'Venda cancelada com sucesso');
+
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'cancelada',
+        ]);
+        $this->assertDatabaseHas('venda_itens', ['id' => $item->id, 'venda_id' => $venda->id]);
+        $this->assertDatabaseHas('pagamentos', ['id' => $paymentId, 'estado' => 'cancelado']);
+        $this->assertDatabaseHas('facturas', ['id' => $factura->id, 'estado' => 'cancelada']);
+        $this->assertDatabaseHas('factura_itens', [
+            'factura_id' => $factura->id,
+            'venda_item_id' => $item->id,
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 10,
+            'quantidade_reservada' => 0,
+        ]);
+    }
+
+    public function test_cancellation_rejects_confirmed_payments_without_changing_records(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+        $method = $this->createPaymentMethod('dinheiro');
+        $paymentId = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $method->id,
+            'valor' => '20.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'confirmado')
+            ->json('pagamento.id');
+
+        $this->putJson("/api/v1/vendas/{$venda->id}", ['estado' => 'cancelada'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('estado');
+
+        $this->assertDatabaseHas('vendas', ['id' => $venda->id, 'estado' => 'pendente']);
+        $this->assertDatabaseHas('pagamentos', ['id' => $paymentId, 'estado' => 'confirmado']);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 10,
+            'quantidade_reservada' => 3,
+        ]);
+    }
+
+    public function test_cancellation_rolls_back_pending_payment_changes_if_reservation_release_fails(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+        $method = $this->createPaymentMethod('electronico');
+        $paymentId = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $method->id,
+            'valor' => '20.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'pendente')
+            ->json('pagamento.id');
+        $stock->update(['quantidade_reservada' => 0]);
+
+        $this->deleteJson("/api/v1/vendas/{$venda->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('stock');
+
+        $this->assertDatabaseHas('vendas', ['id' => $venda->id, 'estado' => 'pendente']);
+        $this->assertDatabaseHas('pagamentos', ['id' => $paymentId, 'estado' => 'pendente']);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 10,
+            'quantidade_reservada' => 0,
+        ]);
+    }
+
+    public function test_completed_sale_with_issued_invoice_cannot_be_deleted(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+        $this->createCompany();
+        $method = $this->createPaymentMethod('dinheiro');
+        $paymentId = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $method->id,
+            'valor' => $venda->fresh()->total,
+        ])->assertCreated()->json('pagamento.id');
+        $itemId = $venda->itens()->value('id');
+
+        $this->deleteJson("/api/v1/vendas/{$venda->id}")
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('estado');
+
+        $this->assertDatabaseHas('vendas', ['id' => $venda->id, 'estado' => 'concluida']);
+        $this->assertDatabaseHas('venda_itens', ['id' => $itemId, 'venda_id' => $venda->id]);
+        $this->assertDatabaseHas('pagamentos', ['id' => $paymentId, 'estado' => 'confirmado']);
+        $this->assertDatabaseHas('facturas', ['venda_id' => $venda->id, 'estado' => 'emitida']);
+        $this->assertDatabaseHas('factura_itens', ['venda_item_id' => $itemId]);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 7,
+            'quantidade_reservada' => 0,
+        ]);
     }
 
     public function test_stock_locks_are_ordered_by_product_id_for_multi_product_sales(): void

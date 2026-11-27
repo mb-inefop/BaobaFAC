@@ -294,8 +294,8 @@ class VendasController extends Controller
 
     #[OA\Delete(
         path: '/api/v1/vendas/{id}',
-        summary: 'Eliminar venda',
-        description: 'Elimina uma venda não concluída e sem factura ou registos de pagamento, libertando as reservas de stock.',
+        summary: 'Cancelar venda pendente',
+        description: 'Cancela uma venda pendente sem eliminar o histórico. Liberta as reservas, cancela pagamentos pendentes e facturas em rascunho. Pagamentos confirmados exigem estorno; vendas concluídas ou com factura emitida não podem ser eliminadas.',
         security: [['bearerAuth' => []]],
         tags: ['Vendas'],
         parameters: [
@@ -304,14 +304,14 @@ class VendasController extends Controller
         responses: [
             new OA\Response(
                 response: 200,
-                description: 'Venda eliminada com sucesso',
+                description: 'Venda cancelada e histórico preservado',
                 content: new OA\JsonContent(properties: [
                     new OA\Property(property: 'status', type: 'boolean', example: true),
-                    new OA\Property(property: 'message', type: 'string', example: 'Venda eliminada com sucesso'),
+                    new OA\Property(property: 'message', type: 'string', example: 'Venda cancelada com sucesso'),
                 ])
             ),
             new OA\Response(response: 404, description: 'Venda não encontrada'),
-            new OA\Response(response: 422, description: 'Venda concluída, facturada ou com pagamentos não pode ser eliminada'),
+            new OA\Response(response: 422, description: 'Venda não pendente, factura emitida ou pagamento confirmado'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
@@ -321,7 +321,7 @@ class VendasController extends Controller
 
         return response()->json([
             'status' => true,
-            'message' => 'Venda eliminada com sucesso',
+            'message' => 'Venda cancelada com sucesso',
         ]);
     }
 }

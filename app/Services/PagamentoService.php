@@ -214,8 +214,7 @@ class PagamentoService
                     );
                 }
 
-                $pagamento->estado = 'cancelado';
-                $pagamento->save();
+                $pagamento = $this->pagamentoRepository->updateStatus($pagamento, 'cancelado');
                 $pagamento = $this->pagamentoRepository->findOne($pagamento->id);
                 app(AuditoriaServices::class)->record('Pagamentos', 'Cancelamento de pagamento', $pagamento->id);
 

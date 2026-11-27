@@ -177,22 +177,30 @@ class VendaItensController extends Controller
 
     #[OA\Delete(
         path: '/api/v1/venda-itens/{id}',
-        summary: 'Eliminar item de venda',
-        description: 'Elimina um item de venda pendente, liberta a respectiva reserva e exige credencial QR de administrador ou gerente activo. Itens facturados não podem ser alterados.',
+        summary: 'Remover ou reduzir item de venda',
+        description: 'O ID da rota identifica a venda; o campo id no corpo identifica o produto. Sem quantidade remove todas as unidades desse produto da venda. Com quantidade reduz essa quantidade. Exige credencial QR de administrador ou gerente activo.',
         security: [['bearerAuth' => []]],
         tags: ['Itens de venda'],
-        parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
+        parameters: [new OA\Parameter(
+            name: 'id',
+            in: 'path',
+            required: true,
+            description: 'ID da venda que contém o produto.',
+            schema: new OA\Schema(type: 'integer')
+        )],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(
-            required: ['credencial'],
+            required: ['credencial', 'id'],
             properties: [
                 new OA\Property(property: 'credencial', type: 'string', minLength: 32, example: 'CredencialSecretaDoQRCode'),
+                new OA\Property(property: 'id', type: 'integer', example: 1, description: 'ID do produto a remover da venda.'),
+                new OA\Property(property: 'quantidade', type: 'integer', minimum: 1, example: 1, description: 'Quantidade de unidades a remover. Se omitida, remove todas as unidades do produto na venda.'),
                 new OA\Property(property: 'motivo', type: 'string', nullable: true, example: 'Produto registado incorretamente'),
             ]
         )),
         responses: [
-            new OA\Response(response: 200, description: 'Item de venda eliminado com autorização'),
+            new OA\Response(response: 200, description: 'Item removido ou quantidade reduzida com autorização'),
             new OA\Response(response: 404, description: 'Item de venda não encontrado'),
-            new OA\Response(response: 422, description: 'Credencial inválida ou venda que não permite alterações'),
+            new OA\Response(response: 422, description: 'Credencial inválida, quantidade indisponível ou venda que não permite alterações'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
@@ -201,16 +209,24 @@ class VendaItensController extends Controller
         $validated = $request->validated();
         $result = $this->vendaItemServices->delete(
             $id,
+            (int) $validated['id'],
             $validated['credencial'],
+            isset($validated['quantidade']) ? (int) $validated['quantidade'] : null,
             $validated['motivo'] ?? null
         );
 
         return response()->json([
             'status' => true,
-            'message' => 'Item de venda eliminado com sucesso.',
+            'message' => $result['quantidade_restante'] > 0
+                ? 'Quantidade do item reduzida com sucesso.'
+                : 'Item removido da venda com sucesso.',
             'data' => [
                 'item_id' => $result['item_id'],
+                'item_ids' => $result['item_ids'],
                 'venda_id' => $result['venda_id'],
+                'produto_id' => $result['produto_id'],
+                'quantidade_removida' => $result['quantidade_removida'],
+                'quantidade_restante' => $result['quantidade_restante'],
                 'autorizado_por' => $result['autorizado_por'],
             ],
         ]);

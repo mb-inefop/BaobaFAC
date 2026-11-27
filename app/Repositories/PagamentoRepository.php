@@ -46,6 +46,24 @@ class PagamentoRepository
             ->get(['valor']);
     }
 
+    public function hasConfirmedForSale(int $vendaId): bool
+    {
+        return Pagamento::query()
+            ->where('venda_id', $vendaId)
+            ->where('estado', 'confirmado')
+            ->exists();
+    }
+
+    public function pendingForSaleForUpdate(int $vendaId): Collection
+    {
+        return Pagamento::query()
+            ->where('venda_id', $vendaId)
+            ->where('estado', 'pendente')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+    }
+
     public function hasUncancelledForSale(int $vendaId): bool
     {
         return Pagamento::query()
@@ -65,6 +83,14 @@ class PagamentoRepository
     public function create(array $data): Pagamento
     {
         return Pagamento::create($data);
+    }
+
+    public function updateStatus(Pagamento $pagamento, string $status): Pagamento
+    {
+        $pagamento->estado = $status;
+        $pagamento->save();
+
+        return $pagamento->refresh();
     }
 
     public function findSaleForUpdate(int $id): vendas

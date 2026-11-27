@@ -64,4 +64,20 @@ class FacturaRepository
     {
         return Factura::query()->where('venda_id', $vendaId)->first();
     }
+
+    public function findForSaleForUpdate(int $vendaId): ?Factura
+    {
+        return Factura::query()
+            ->where('venda_id', $vendaId)
+            ->lockForUpdate()
+            ->first();
+    }
+
+    public function updateStatus(Factura $factura, string $status): Factura
+    {
+        $factura->estado = $status;
+        $factura->save();
+
+        return $factura->refresh();
+    }
 }

@@ -4578,13 +4578,14 @@
                 "tags": [
                     "Itens de venda"
                 ],
-                "summary": "Eliminar item de venda",
-                "description": "Elimina um item de venda pendente, liberta a respectiva reserva e exige credencial QR de administrador ou gerente activo. Itens facturados não podem ser alterados.",
+                "summary": "Remover ou reduzir item de venda",
+                "description": "O ID da rota identifica a venda; o campo id no corpo identifica o produto. Sem quantidade remove todas as unidades desse produto da venda. Com quantidade reduz essa quantidade. Exige credencial QR de administrador ou gerente activo.",
                 "operationId": "ce67299ec30d84885ace73ba7d50b42a",
                 "parameters": [
                     {
                         "name": "id",
                         "in": "path",
+                        "description": "ID da venda que contém o produto.",
                         "required": true,
                         "schema": {
                             "type": "integer"
@@ -4597,13 +4598,25 @@
                         "application/json": {
                             "schema": {
                                 "required": [
-                                    "credencial"
+                                    "credencial",
+                                    "id"
                                 ],
                                 "properties": {
                                     "credencial": {
                                         "type": "string",
                                         "example": "CredencialSecretaDoQRCode",
                                         "minLength": 32
+                                    },
+                                    "id": {
+                                        "description": "ID do produto a remover da venda.",
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "quantidade": {
+                                        "description": "Quantidade de unidades a remover. Se omitida, remove todas as unidades do produto na venda.",
+                                        "type": "integer",
+                                        "example": 1,
+                                        "minimum": 1
                                     },
                                     "motivo": {
                                         "type": "string",
@@ -4618,13 +4631,13 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "Item de venda eliminado com autorização"
+                        "description": "Item removido ou quantidade reduzida com autorização"
                     },
                     "404": {
                         "description": "Item de venda não encontrado"
                     },
                     "422": {
-                        "description": "Credencial inválida ou venda que não permite alterações"
+                        "description": "Credencial inválida, quantidade indisponível ou venda que não permite alterações"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -4910,8 +4923,8 @@
                 "tags": [
                     "Vendas"
                 ],
-                "summary": "Eliminar venda",
-                "description": "Elimina uma venda não concluída e sem factura ou registos de pagamento, libertando as reservas de stock.",
+                "summary": "Cancelar venda pendente",
+                "description": "Cancela uma venda pendente sem eliminar o histórico. Liberta as reservas, cancela pagamentos pendentes e facturas em rascunho. Pagamentos confirmados exigem estorno; vendas concluídas ou com factura emitida não podem ser eliminadas.",
                 "operationId": "545a698287c9c638c86657d9415ea4d7",
                 "parameters": [
                     {
@@ -4925,7 +4938,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Venda eliminada com sucesso",
+                        "description": "Venda cancelada e histórico preservado",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4936,7 +4949,7 @@
                                         },
                                         "message": {
                                             "type": "string",
-                                            "example": "Venda eliminada com sucesso"
+                                            "example": "Venda cancelada com sucesso"
                                         }
                                     },
                                     "type": "object"
@@ -4948,7 +4961,7 @@
                         "description": "Venda não encontrada"
                     },
                     "422": {
-                        "description": "Venda concluída, facturada ou com pagamentos não pode ser eliminada"
+                        "description": "Venda não pendente, factura emitida ou pagamento confirmado"
                     },
                     "401": {
                         "description": "Não autenticado"

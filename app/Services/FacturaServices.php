@@ -45,6 +45,30 @@ class FacturaServices
         return $factura->itens;
     }
 
+    public function cancelDraftForSale(int $vendaId): void
+    {
+        DB::transaction(function () use ($vendaId): void {
+            $factura = $this->facturaRepository->findForSaleForUpdate($vendaId);
+
+            if (! $factura || $factura->estado === 'cancelada') {
+                return;
+            }
+
+            if ($factura->estado !== 'rascunho') {
+                throw ValidationException::withMessages([
+                    'factura' => 'Uma factura emitida não pode ser cancelada juntamente com a venda.',
+                ]);
+            }
+
+            $this->facturaRepository->updateStatus($factura, 'cancelada');
+            app(AuditoriaServices::class)->record(
+                'Facturas',
+                'Cancelamento de factura em rascunho por cancelamento da venda',
+                $factura->id
+            );
+        });
+    }
+
     public function create(int $vendaId): Factura
     {
         return DB::transaction(function () use ($vendaId): Factura {

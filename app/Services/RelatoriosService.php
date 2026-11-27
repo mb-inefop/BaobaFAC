@@ -201,6 +201,7 @@ class RelatoriosService
         $browserShot = Browsershot::html($html)
             ->setNodeBinary(config('browsershot.node_binary'))
             ->setNodeModulePath(config('browsershot.node_module_path'))
+            ->noSandbox()
             ->format('A4')
             ->margins(10, 10, 14, 10)
             ->showBackground()

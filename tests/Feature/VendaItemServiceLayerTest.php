@@ -42,6 +42,11 @@ class VendaItemServiceLayerTest extends TestCase
             'produto_id' => $produto->id,
             'quantidade' => 20,
         ]);
+        vendas::create([
+            'codigo_venda' => 'VEN-TESTE-ANTERIOR',
+            'subtotal' => 0,
+            'total' => 0,
+        ]);
         $venda = vendas::create([
             'codigo_venda' => 'VEN-TESTE-001',
             'subtotal' => 0,
@@ -91,7 +96,26 @@ class VendaItemServiceLayerTest extends TestCase
             'quantidade_reservada' => 3,
         ]);
 
-        $deleted = $service->delete($vendaItem->id, $credential, 'Teste de libertação');
+        $this->deleteJson("/api/v1/venda-itens/{$venda->id}", [
+            'id' => $produto->id,
+            'quantidade' => 1,
+            'credencial' => $credential,
+            'motivo' => 'Redução da quantidade',
+        ])->assertOk()
+            ->assertJsonPath('data.venda_id', $venda->id)
+            ->assertJsonPath('data.produto_id', $produto->id)
+            ->assertJsonPath('data.quantidade_removida', 1)
+            ->assertJsonPath('data.quantidade_restante', 2);
+
+        $this->assertSame(2, $vendaItem->fresh()->quantidade);
+        $this->assertSame('240.00', $venda->fresh()->subtotal);
+        $this->assertSame('288.00', $venda->fresh()->total);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade_reservada' => 2,
+        ]);
+
+        $deleted = $service->delete($venda->id, $produto->id, $credential, null, 'Teste de libertação');
         $this->assertSame($vendaItem->id, $deleted['item_id']);
         $this->assertDatabaseMissing('venda_itens', ['id' => $vendaItem->id]);
         $this->assertSame('0.00', $venda->fresh()->subtotal);
