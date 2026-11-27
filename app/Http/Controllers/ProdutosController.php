@@ -5,9 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProdutoRequest;
 use App\Models\Produtos;
 use App\Services\ProdutoServices;
-use Illuminate\Support\Facades\DB;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use OpenApi\Attributes as OA;
+use Symfony\Component\HttpFoundation\JsonResponse;
 
 #[OA\Schema(
     schema: 'Produto',
@@ -131,11 +130,9 @@ use OpenApi\Attributes as OA;
 )]
 class ProdutosController extends Controller
 {
-
     public function __construct(
         private ProdutoServices $produtoServices
-    ) {
-    }
+    ) {}
 
     #[OA\Get(
         path: '/api/v1/produtos',
@@ -176,7 +173,7 @@ class ProdutosController extends Controller
             'message' => $produtos->isEmpty()
                 ? 'Ainda não existem produtos cadastrados.'
                 : 'Lista de produtos cadastrados.',
-            'produtos' => $produtos
+            'produtos' => $produtos,
         ], 200);
 
     }
@@ -211,14 +208,15 @@ class ProdutosController extends Controller
      */
     public function store(ProdutoRequest $produtoRequest): JsonResponse
     {
-       
-            $produto = $this->produtoServices->create($produtoRequest->validated());
-            return response()->json([
-                'status' => true,
-                'message' => 'Produto cadastrado com sucesso',
-                'produto' => $produto
-            ], 200);
-        
+
+        $produto = $this->produtoServices->create($produtoRequest->validated());
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Produto cadastrado com sucesso',
+            'produto' => $produto,
+        ], 200);
+
     }
 
     #[OA\Get(
@@ -256,13 +254,13 @@ class ProdutosController extends Controller
     public function show(int $id): JsonResponse
     {
         $produto = $this->produtoServices->findOne($id);
+
         return response()->json([
             'status' => true,
             'message' => 'Produto encontrado',
             'produto' => $produto,
         ], 200);
     }
-
 
     #[OA\Put(
         path: '/api/v1/produtos/{produto}',
@@ -305,16 +303,18 @@ class ProdutosController extends Controller
     public function update(ProdutoRequest $ProdutoRequest, int $id): JsonResponse
     {
         $produto = $this->produtoServices->update($id, $ProdutoRequest->validated());
+
         return response()->json([
             'status' => true,
             'message' => 'Produto actualizado com sucesso.',
             'produto' => $produto,
         ], 200);
     }
+
     #[OA\Delete(
         path: '/api/v1/produtos/{produto}',
         summary: 'Eliminar produto',
-        description: 'Elimina o produto indicado.',
+        description: 'Elimina o produto apenas quando não está associado a itens de venda, reservas ou movimentos de stock; produtos históricos devem ser desactivados.',
         security: [['bearerAuth' => []]],
         tags: ['Produtos'],
         parameters: [
@@ -336,6 +336,7 @@ class ProdutosController extends Controller
                 ])
             ),
             new OA\Response(response: 404, description: 'Produto não encontrado'),
+            new OA\Response(response: 422, description: 'Produto associado a vendas ou movimentos históricos'),
             new OA\Response(response: 500, description: 'Erro ao eliminar produto'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
@@ -345,12 +346,12 @@ class ProdutosController extends Controller
      */
     public function destroy(int $id): JsonResponse
     {
-           $this->produtoServices->delete($id);
+        $this->produtoServices->delete($id);
 
-            return response()->json([
-                'status' => true,
-                'message' => 'Produto eliminado com sucesso'
-            ], 200);
-        
+        return response()->json([
+            'status' => true,
+            'message' => 'Produto eliminado com sucesso',
+        ], 200);
+
     }
 }

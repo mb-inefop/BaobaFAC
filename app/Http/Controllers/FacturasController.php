@@ -79,7 +79,7 @@ class FacturasController extends Controller
     #[OA\Post(
         path: '/api/v1/facturas',
         summary: 'Emitir factura',
-        description: 'Emite uma factura para uma venda concluída. A factura e os seus itens são criados numa única transacção.',
+        description: 'Emite uma factura apenas para uma venda concluída com o pagamento integral confirmado. A factura e os seus itens são criados numa única transacção.',
         security: [['bearerAuth' => []]],
         tags: ['Facturas'],
         requestBody: new OA\RequestBody(
@@ -100,7 +100,7 @@ class FacturasController extends Controller
             new OA\Response(response: 403, description: 'Sem autorização'),
             new OA\Response(response: 404, description: 'Venda ou empresa não encontrada'),
             new OA\Response(response: 409, description: 'A venda já possui uma factura'),
-            new OA\Response(response: 422, description: 'Dados inválidos, venda não concluída, venda sem itens ou dados da empresa incompletos'),
+            new OA\Response(response: 422, description: 'Dados inválidos, venda sem pagamento integral confirmado, venda sem itens ou dados da empresa incompletos'),
             new OA\Response(response: 500, description: 'Erro interno durante a emissão; a transacção é revertida'),
         ]
     )]
@@ -153,47 +153,46 @@ class FacturasController extends Controller
         ]);
     }
 
-   #[OA\Get(
-    path: '/api/v1/facturas/{factura}/pdf',
-    summary: 'Visualizar ou descarregar factura PDF',
-    description: 'Gera um PDF a partir dos dados persistidos da factura. Use download=true para descarregar; por omissão, o PDF é apresentado no browser.',
-    security: [['bearerAuth' => []]],
-    tags: ['Facturas'],
-    parameters: [
-        new OA\Parameter(
-            name: 'factura',
-            in: 'path',
-            required: true,
-            description: 'ID da factura, código da factura (codigo_factura) ou ID da venda associada.',
-            schema: new OA\Schema(type: 'string', example: 'FAC-550E8400-E29B-41D4-A716-446655440000')
-        ),
-        new OA\Parameter(
-            name: 'download', 
-            in: 'query', 
-            required: false, 
-            schema: new OA\Schema(type: 'boolean', default: false), 
-            example: false
-        ),
-    ],
-    responses: [
-        new OA\Response(
-            response: 200,
-            description: 'Documento PDF da factura retornado com sucesso.',
-            // Esta é a forma mais limpa e standard no Swagger-PHP para definir formatos binários/ficheiros
-            content: [
-                new OA\MediaType(
-                    mediaType: 'application/pdf',
-                    schema: new OA\Schema(type: 'string', format: 'binary')
-                )
-            ]
-        ),
-        new OA\Response(response: 401, description: 'Não autenticado'),
-        new OA\Response(response: 403, description: 'Sem autorização'),
-        new OA\Response(response: 404, description: 'Factura não encontrada'),
-        new OA\Response(response: 500, description: 'Erro interno ao gerar o PDF'),
-    ]
-)]
-
+    #[OA\Get(
+        path: '/api/v1/facturas/{factura}/pdf',
+        summary: 'Visualizar ou descarregar factura PDF',
+        description: 'Gera um PDF a partir dos dados persistidos da factura. Use download=true para descarregar; por omissão, o PDF é apresentado no browser.',
+        security: [['bearerAuth' => []]],
+        tags: ['Facturas'],
+        parameters: [
+            new OA\Parameter(
+                name: 'factura',
+                in: 'path',
+                required: true,
+                description: 'ID da factura, código da factura (codigo_factura) ou ID da venda associada.',
+                schema: new OA\Schema(type: 'string', example: 'FAC-550E8400-E29B-41D4-A716-446655440000')
+            ),
+            new OA\Parameter(
+                name: 'download',
+                in: 'query',
+                required: false,
+                schema: new OA\Schema(type: 'boolean', default: false),
+                example: false
+            ),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Documento PDF da factura retornado com sucesso.',
+                // Esta é a forma mais limpa e standard no Swagger-PHP para definir formatos binários/ficheiros
+                content: [
+                    new OA\MediaType(
+                        mediaType: 'application/pdf',
+                        schema: new OA\Schema(type: 'string', format: 'binary')
+                    ),
+                ]
+            ),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+            new OA\Response(response: 403, description: 'Sem autorização'),
+            new OA\Response(response: 404, description: 'Factura não encontrada'),
+            new OA\Response(response: 500, description: 'Erro interno ao gerar o PDF'),
+        ]
+    )]
     public function pdf(string $factura, Request $request): Response
     {
         return $this->facturaServices->gerarPdf(

@@ -88,7 +88,7 @@ class VendaItensController extends Controller
     #[OA\Post(
         path: '/api/v1/venda-itens',
         summary: 'Registar item de venda',
-        description: 'Associa um produto a uma venda pendente. O preço e a taxa de IVA vêm do produto; os valores do item e os totais da venda são calculados pelo backend.',
+        description: 'Associa um produto a uma venda pendente e reserva a quantidade no stock. O preço e a taxa de IVA vêm do produto; os valores do item e os totais da venda são calculados pelo backend.',
         security: [['bearerAuth' => []]],
         tags: ['Itens de venda'],
         requestBody: new OA\RequestBody(required: true, content: new OA\JsonContent(ref: '#/components/schemas/VendaItemRequest')),
@@ -137,7 +137,7 @@ class VendaItensController extends Controller
     #[OA\Put(
         path: '/api/v1/venda-itens/{id}',
         summary: 'Actualizar item de venda',
-        description: 'Actualiza o produto, a quantidade ou o desconto de um item de venda pendente; os valores comerciais são recalculados.',
+        description: 'Actualiza o produto, a quantidade ou o desconto de um item de venda pendente; as reservas são ajustadas e os valores comerciais são recalculados.',
         security: [['bearerAuth' => []]],
         tags: ['Itens de venda'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -152,7 +152,7 @@ class VendaItensController extends Controller
     #[OA\Patch(
         path: '/api/v1/venda-itens/{id}',
         summary: 'Actualizar parcialmente item de venda',
-        description: 'Actualiza parcialmente um item de venda pendente; os valores comerciais são recalculados.',
+        description: 'Actualiza parcialmente um item de venda pendente; as reservas são ajustadas e os valores comerciais são recalculados.',
         security: [['bearerAuth' => []]],
         tags: ['Itens de venda'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -178,7 +178,7 @@ class VendaItensController extends Controller
     #[OA\Delete(
         path: '/api/v1/venda-itens/{id}',
         summary: 'Eliminar item de venda',
-        description: 'Elimina um item apenas quando a venda estiver pendente e a credencial QR representar um administrador ou gerente activo.',
+        description: 'Elimina um item de venda pendente, liberta a respectiva reserva e exige credencial QR de administrador ou gerente activo. Itens facturados não podem ser alterados.',
         security: [['bearerAuth' => []]],
         tags: ['Itens de venda'],
         parameters: [new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],

@@ -1462,7 +1462,7 @@
                     "Facturas"
                 ],
                 "summary": "Emitir factura",
-                "description": "Emite uma factura para uma venda concluída. A factura e os seus itens são criados numa única transacção.",
+                "description": "Emite uma factura apenas para uma venda concluída com o pagamento integral confirmado. A factura e os seus itens são criados numa única transacção.",
                 "operationId": "b0257d149a1fbc92ad78f2141538c8f5",
                 "requestBody": {
                     "required": true,
@@ -1511,7 +1511,7 @@
                         "description": "A venda já possui uma factura"
                     },
                     "422": {
-                        "description": "Dados inválidos, venda não concluída, venda sem itens ou dados da empresa incompletos"
+                        "description": "Dados inválidos, venda sem pagamento integral confirmado, venda sem itens ou dados da empresa incompletos"
                     },
                     "500": {
                         "description": "Erro interno durante a emissão; a transacção é revertida"
@@ -1886,7 +1886,7 @@
                     "Pagamentos"
                 ],
                 "summary": "Registar pagamento",
-                "description": "Pagamentos em dinheiro são confirmados imediatamente; os restantes métodos ficam pendentes.",
+                "description": "Regista pagamentos numa venda pendente com stock reservado. Dinheiro é confirmado imediatamente; outros métodos ficam pendentes. A venda só é concluída e facturada quando o total estiver integralmente confirmado.",
                 "operationId": "e59e5ff21a1e4a658efade04815e2130",
                 "parameters": [
                     {
@@ -2011,7 +2011,7 @@
                     "Pagamentos"
                 ],
                 "summary": "Confirmar pagamento",
-                "description": "Confirma um pagamento pendente usando o ID do registo de pagamento (pagamento.id), desde que a venda esteja concluída e o saldo seja suficiente. Não usar o ID do método de pagamento nem o ID da venda.",
+                "description": "Confirma um pagamento pendente pelo ID do registo. O pagamento parcial mantém a venda pendente; ao confirmar integralmente o saldo, a venda é concluída, o stock reservado é convertido em saída e a factura é emitida na mesma transacção.",
                 "operationId": "eae44396bdddb49ffed5a8ccaa3e31ff",
                 "parameters": [
                     {
@@ -2026,13 +2026,13 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Pagamento confirmado"
+                        "description": "Pagamento confirmado; a venda pode permanecer pendente se o saldo não estiver integralmente pago"
                     },
                     "404": {
                         "description": "Pagamento não encontrado"
                     },
                     "422": {
-                        "description": "Pagamento não pendente, venda não concluída ou saldo insuficiente"
+                        "description": "Pagamento não pendente, venda não pendente ou saldo insuficiente"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -2376,7 +2376,7 @@
                     "Produtos"
                 ],
                 "summary": "Eliminar produto",
-                "description": "Elimina o produto indicado.",
+                "description": "Elimina o produto apenas quando não está associado a itens de venda, reservas ou movimentos de stock; produtos históricos devem ser desactivados.",
                 "operationId": "edaba336210f9ea62445ca2f44364426",
                 "parameters": [
                     {
@@ -2413,6 +2413,9 @@
                     },
                     "404": {
                         "description": "Produto não encontrado"
+                    },
+                    "422": {
+                        "description": "Produto associado a vendas ou movimentos históricos"
                     },
                     "500": {
                         "description": "Erro ao eliminar produto"
@@ -3461,7 +3464,7 @@
                     "Stocks"
                 ],
                 "summary": "Actualizar stock",
-                "description": "Actualiza o produto associado, a quantidade mínima e a quantidade. Alterações de quantidade são registadas como ajuste.",
+                "description": "Actualiza o produto associado, a quantidade mínima e a quantidade. Alterações de quantidade são registadas como ajuste e não podem reduzir o saldo abaixo das reservas.",
                 "operationId": "e11fdcf091be1ebda128ac4469801af9",
                 "parameters": [
                     {
@@ -3508,7 +3511,7 @@
                     "Stocks"
                 ],
                 "summary": "Eliminar stock",
-                "description": "Elimina o stock indicado; a base de dados também elimina os movimentos associados.",
+                "description": "Elimina stock apenas quando não tem reservas nem movimentos históricos.",
                 "operationId": "fbb2497b7d5842ab30884c70f4faebd6",
                 "parameters": [
                     {
@@ -3527,6 +3530,9 @@
                     "404": {
                         "description": "Stock não encontrado"
                     },
+                    "422": {
+                        "description": "Stock reservado ou com movimentos históricos"
+                    },
                     "401": {
                         "description": "Não autenticado"
                     }
@@ -3542,7 +3548,7 @@
                     "Stocks"
                 ],
                 "summary": "Actualizar parcialmente o stock",
-                "description": "Actualiza parcialmente o stock. Alterações de quantidade são registadas como ajuste.",
+                "description": "Actualiza parcialmente o stock. Alterações de quantidade são registadas como ajuste e não podem reduzir o saldo abaixo das reservas.",
                 "operationId": "b8aeb97814e2003b89f277cf2912b79a",
                 "parameters": [
                     {
@@ -4437,7 +4443,7 @@
                     "Itens de venda"
                 ],
                 "summary": "Registar item de venda",
-                "description": "Associa um produto a uma venda pendente. O preço e a taxa de IVA vêm do produto; os valores do item e os totais da venda são calculados pelo backend.",
+                "description": "Associa um produto a uma venda pendente e reserva a quantidade no stock. O preço e a taxa de IVA vêm do produto; os valores do item e os totais da venda são calculados pelo backend.",
                 "operationId": "9edb9eb1ea7886b3f5528e7312faa720",
                 "requestBody": {
                     "required": true,
@@ -4526,7 +4532,7 @@
                     "Itens de venda"
                 ],
                 "summary": "Actualizar item de venda",
-                "description": "Actualiza o produto, a quantidade ou o desconto de um item de venda pendente; os valores comerciais são recalculados.",
+                "description": "Actualiza o produto, a quantidade ou o desconto de um item de venda pendente; as reservas são ajustadas e os valores comerciais são recalculados.",
                 "operationId": "883118f2347f1d554b4197a690be0a1e",
                 "parameters": [
                     {
@@ -4573,7 +4579,7 @@
                     "Itens de venda"
                 ],
                 "summary": "Eliminar item de venda",
-                "description": "Elimina um item apenas quando a venda estiver pendente e a credencial QR representar um administrador ou gerente activo.",
+                "description": "Elimina um item de venda pendente, liberta a respectiva reserva e exige credencial QR de administrador ou gerente activo. Itens facturados não podem ser alterados.",
                 "operationId": "ce67299ec30d84885ace73ba7d50b42a",
                 "parameters": [
                     {
@@ -4635,7 +4641,7 @@
                     "Itens de venda"
                 ],
                 "summary": "Actualizar parcialmente item de venda",
-                "description": "Actualiza parcialmente um item de venda pendente; os valores comerciais são recalculados.",
+                "description": "Actualiza parcialmente um item de venda pendente; as reservas são ajustadas e os valores comerciais são recalculados.",
                 "operationId": "8e3dcfd3e59cf69da1c4971c0cc4d652",
                 "parameters": [
                     {
@@ -4728,7 +4734,7 @@
                     "Vendas"
                 ],
                 "summary": "Registar venda",
-                "description": "Inicia uma venda pendente e associa-a ao utilizador autenticado. O cliente é opcional; o código, estado e valores da venda são geridos pelo backend.",
+                "description": "Inicia uma venda pendente e associa-a ao utilizador autenticado. Itens enviados são reservados; totais são recalculados. O código, estado e valores são geridos pelo backend.",
                 "operationId": "456e54b4df599f097c753f89898ca5a0",
                 "requestBody": {
                     "required": false,
@@ -4905,7 +4911,7 @@
                     "Vendas"
                 ],
                 "summary": "Eliminar venda",
-                "description": "Elimina a venda indicada.",
+                "description": "Elimina uma venda não concluída e sem factura ou registos de pagamento, libertando as reservas de stock.",
                 "operationId": "545a698287c9c638c86657d9415ea4d7",
                 "parameters": [
                     {
@@ -4942,7 +4948,7 @@
                         "description": "Venda não encontrada"
                     },
                     "422": {
-                        "description": "Uma venda concluída não pode ser eliminada"
+                        "description": "Venda concluída, facturada ou com pagamentos não pode ser eliminada"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -4961,7 +4967,7 @@
                     "Vendas"
                 ],
                 "summary": "Concluir venda",
-                "description": "Regista a saída de stock de todos os itens e conclui a venda numa única transacção.",
+                "description": "Conclui apenas uma venda integralmente paga, converte as reservas em saídas de stock e emite a factura na mesma transacção.",
                 "operationId": "dded324735b8321fbb286a0b97604ace",
                 "parameters": [
                     {
@@ -4981,7 +4987,7 @@
                         "description": "Venda ou stock não encontrado"
                     },
                     "422": {
-                        "description": "Venda sem itens, já concluída ou stock insuficiente"
+                        "description": "Venda sem itens, sem pagamento integral, já concluída ou reserva/stock inconsistente"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -5945,8 +5951,14 @@
                         "example": 1
                     },
                     "quantidade": {
+                        "description": "Unidades físicas em stock.",
                         "type": "integer",
                         "example": 20
+                    },
+                    "quantidade_reservada": {
+                        "description": "Unidades reservadas para vendas pendentes; não editável directamente.",
+                        "type": "integer",
+                        "example": 4
                     },
                     "quantidade_minima": {
                         "type": "integer",
@@ -6382,13 +6394,42 @@
                 "type": "object"
             },
             "CriarVendaRequest": {
-                "description": "Dados aceites ao iniciar uma venda. Os restantes campos são geridos pelo backend.",
+                "description": "Inicia uma venda pendente. O cliente e os itens são opcionais; os itens enviados ficam reservados no stock. A factura só é emitida após confirmação integral do pagamento.",
                 "properties": {
                     "cliente_id": {
-                        "description": "Identificador do cliente; opcional.",
+                        "description": "Identificador do cliente. Opcional para vendas sem cliente associado.",
                         "type": "integer",
                         "example": 1,
                         "nullable": true
+                    },
+                    "itens": {
+                        "description": "Lista opcional de produtos que compõem a venda. Se enviada, deve conter pelo menos um item; as quantidades são reservadas no stock.",
+                        "type": "array",
+                        "items": {
+                            "required": [
+                                "produto_id",
+                                "quantidade"
+                            ],
+                            "properties": {
+                                "produto_id": {
+                                    "description": "Identificador do produto.",
+                                    "type": "integer",
+                                    "example": 10
+                                },
+                                "quantidade": {
+                                    "description": "Quantidade do produto a adicionar à venda. Deve ser superior a zero.",
+                                    "type": "integer",
+                                    "example": 2
+                                },
+                                "desconto": {
+                                    "description": "Percentagem de desconto opcional entre 0 e 100.",
+                                    "type": "number",
+                                    "example": 10
+                                }
+                            },
+                            "type": "object"
+                        },
+                        "minItems": 1
                     }
                 },
                 "type": "object"

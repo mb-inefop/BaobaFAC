@@ -62,17 +62,51 @@ use OpenApi\Attributes as OA;
 #[OA\Schema(
     schema: 'CriarVendaRequest',
     type: 'object',
-    description: 'Dados aceites ao iniciar uma venda. Os restantes campos são geridos pelo backend.',
+    description: 'Inicia uma venda pendente. O cliente e os itens são opcionais; os itens enviados ficam reservados no stock. A factura só é emitida após confirmação integral do pagamento.',
     properties: [
         new OA\Property(
             property: 'cliente_id',
             type: 'integer',
             nullable: true,
             example: 1,
-            description: 'Identificador do cliente; opcional.'
+            description: 'Identificador do cliente. Opcional para vendas sem cliente associado.'
+        ),
+
+        new OA\Property(
+            property: 'itens',
+            type: 'array',
+            minItems: 1,
+            description: 'Lista opcional de produtos que compõem a venda. Se enviada, deve conter pelo menos um item; as quantidades são reservadas no stock.',
+            items: new OA\Items(
+                type: 'object',
+                required: ['produto_id', 'quantidade'],
+                properties: [
+                    new OA\Property(
+                        property: 'produto_id',
+                        type: 'integer',
+                        example: 10,
+                        description: 'Identificador do produto.'
+                    ),
+
+                    new OA\Property(
+                        property: 'quantidade',
+                        type: 'integer',
+                        example: 2,
+                        description: 'Quantidade do produto a adicionar à venda. Deve ser superior a zero.'
+                    ),
+
+                    new OA\Property(
+                        property: 'desconto',
+                        type: 'number',
+                        example: 10,
+                        description: 'Percentagem de desconto opcional entre 0 e 100.'
+                    ),
+                ]
+            )
         ),
     ]
 )]
+
 #[OA\Schema(
     schema: 'ActualizarVendaRequest',
     type: 'object',
@@ -160,7 +194,7 @@ class VendasController extends Controller
     #[OA\Post(
         path: '/api/v1/vendas',
         summary: 'Registar venda',
-        description: 'Inicia uma venda pendente e associa-a ao utilizador autenticado. O cliente é opcional; o código, estado e valores da venda são geridos pelo backend.',
+        description: 'Inicia uma venda pendente e associa-a ao utilizador autenticado. Itens enviados são reservados; totais são recalculados. O código, estado e valores são geridos pelo backend.',
         security: [['bearerAuth' => []]],
         tags: ['Vendas'],
         requestBody: new OA\RequestBody(
@@ -234,7 +268,7 @@ class VendasController extends Controller
     #[OA\Post(
         path: '/api/v1/vendas/{id}/concluir',
         summary: 'Concluir venda',
-        description: 'Regista a saída de stock de todos os itens e conclui a venda numa única transacção.',
+        description: 'Conclui apenas uma venda integralmente paga, converte as reservas em saídas de stock e emite a factura na mesma transacção.',
         security: [['bearerAuth' => []]],
         tags: ['Vendas'],
         parameters: [
@@ -243,7 +277,7 @@ class VendasController extends Controller
         responses: [
             new OA\Response(response: 200, description: 'Venda concluída com sucesso'),
             new OA\Response(response: 404, description: 'Venda ou stock não encontrado'),
-            new OA\Response(response: 422, description: 'Venda sem itens, já concluída ou stock insuficiente'),
+            new OA\Response(response: 422, description: 'Venda sem itens, sem pagamento integral, já concluída ou reserva/stock inconsistente'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
@@ -261,7 +295,7 @@ class VendasController extends Controller
     #[OA\Delete(
         path: '/api/v1/vendas/{id}',
         summary: 'Eliminar venda',
-        description: 'Elimina a venda indicada.',
+        description: 'Elimina uma venda não concluída e sem factura ou registos de pagamento, libertando as reservas de stock.',
         security: [['bearerAuth' => []]],
         tags: ['Vendas'],
         parameters: [
@@ -277,7 +311,7 @@ class VendasController extends Controller
                 ])
             ),
             new OA\Response(response: 404, description: 'Venda não encontrada'),
-            new OA\Response(response: 422, description: 'Uma venda concluída não pode ser eliminada'),
+            new OA\Response(response: 422, description: 'Venda concluída, facturada ou com pagamentos não pode ser eliminada'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]

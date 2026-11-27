@@ -13,7 +13,8 @@ use OpenApi\Attributes as OA;
     properties: [
         new OA\Property(property: 'id', type: 'integer', example: 1),
         new OA\Property(property: 'produto_id', type: 'integer', example: 1),
-        new OA\Property(property: 'quantidade', type: 'integer', example: 20),
+        new OA\Property(property: 'quantidade', type: 'integer', example: 20, description: 'Unidades físicas em stock.'),
+        new OA\Property(property: 'quantidade_reservada', type: 'integer', example: 4, description: 'Unidades reservadas para vendas pendentes; não editável directamente.'),
         new OA\Property(property: 'quantidade_minima', type: 'integer', example: 5),
         new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
         new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
@@ -103,7 +104,7 @@ class StockController extends Controller
     #[OA\Put(
         path: '/api/v1/stocks/{stock}',
         summary: 'Actualizar stock',
-        description: 'Actualiza o produto associado, a quantidade mínima e a quantidade. Alterações de quantidade são registadas como ajuste.',
+        description: 'Actualiza o produto associado, a quantidade mínima e a quantidade. Alterações de quantidade são registadas como ajuste e não podem reduzir o saldo abaixo das reservas.',
         security: [['bearerAuth' => []]],
         tags: ['Stocks'],
         parameters: [new OA\Parameter(name: 'stock', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -118,7 +119,7 @@ class StockController extends Controller
     #[OA\Patch(
         path: '/api/v1/stocks/{stock}',
         summary: 'Actualizar parcialmente o stock',
-        description: 'Actualiza parcialmente o stock. Alterações de quantidade são registadas como ajuste.',
+        description: 'Actualiza parcialmente o stock. Alterações de quantidade são registadas como ajuste e não podem reduzir o saldo abaixo das reservas.',
         security: [['bearerAuth' => []]],
         tags: ['Stocks'],
         parameters: [new OA\Parameter(name: 'stock', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
@@ -142,13 +143,14 @@ class StockController extends Controller
     #[OA\Delete(
         path: '/api/v1/stocks/{stock}',
         summary: 'Eliminar stock',
-        description: 'Elimina o stock indicado; a base de dados também elimina os movimentos associados.',
+        description: 'Elimina stock apenas quando não tem reservas nem movimentos históricos.',
         security: [['bearerAuth' => []]],
         tags: ['Stocks'],
         parameters: [new OA\Parameter(name: 'stock', in: 'path', required: true, schema: new OA\Schema(type: 'integer'))],
         responses: [
             new OA\Response(response: 200, description: 'Stock eliminado'),
             new OA\Response(response: 404, description: 'Stock não encontrado'),
+            new OA\Response(response: 422, description: 'Stock reservado ou com movimentos históricos'),
             new OA\Response(response: 401, description: 'Não autenticado'),
         ]
     )]
