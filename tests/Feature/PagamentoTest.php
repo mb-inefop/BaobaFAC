@@ -2,9 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Categoria;
+use App\Models\Empresa;
 use App\Models\MetodoPagamento;
+use App\Models\Produtos;
+use App\Models\Stock;
+use App\Models\UnidadeMedida;
 use App\Models\User;
 use App\Models\vendas;
+use App\Services\VendaItemServices;
+use App\Services\VendaServices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
@@ -37,6 +44,11 @@ class PagamentoTest extends TestCase
             ->assertJsonPath('pagamento.estado', 'pendente')
             ->assertJsonPath('pagamento.confirmado_por', null);
 
+        $this->patchJson('/api/v1/venda-itens/'.$venda->itens()->value('id'), [
+            'quantidade' => 2,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('venda_id');
+
         $this->getJson("/api/v1/vendas/{$venda->id}/situacao-financeira")
             ->assertOk()
             ->assertJsonPath('situacao_financeira.valor_total', '100.00')
@@ -48,6 +60,15 @@ class PagamentoTest extends TestCase
             'id' => $cashResponse->json('pagamento.id'),
             'registrado_por' => $user->id,
             'confirmado_por' => $user->id,
+        ]);
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'pendente',
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'produto_id' => $venda->itens()->value('produto_id'),
+            'quantidade' => 20,
+            'quantidade_reservada' => 1,
         ]);
     }
 
@@ -114,29 +135,92 @@ class PagamentoTest extends TestCase
             ->assertOk()
             ->assertJsonPath('pagamento.id', $pagamentoId)
             ->assertJsonPath('pagamento.estado', 'confirmado');
+
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'pendente',
+        ]);
     }
 
-    public function test_payments_are_only_allowed_for_completed_sales_and_must_not_exceed_balance(): void
+    public function test_payment_completion_is_only_allowed_after_full_confirmation(): void
     {
         $this->authenticateAsCashier();
         $metodo = $this->createMetodo('dinheiro');
-        $pendente = $this->createSale('100.00', 'pendente');
+        $venda = $this->createSale('100.00');
 
-        $this->postJson("/api/v1/vendas/{$pendente->id}/pagamentos", [
-            'metodo_pagamento_id' => $metodo->id,
-            'valor' => '10.00',
-        ])->assertUnprocessable();
-
-        $concluida = $this->createSale('100.00');
-        $this->postJson("/api/v1/vendas/{$concluida->id}/pagamentos", [
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
             'metodo_pagamento_id' => $metodo->id,
             'valor' => '60.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'confirmado');
+
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'pendente',
+        ]);
+
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $metodo->id,
+            'valor' => '40.00',
         ])->assertCreated();
 
-        $this->postJson("/api/v1/vendas/{$concluida->id}/pagamentos", [
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'concluida',
+        ]);
+        $this->assertDatabaseCount('facturas', 1);
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
             'metodo_pagamento_id' => $metodo->id,
-            'valor' => '40.01',
+            'valor' => '1.00',
         ])->assertUnprocessable();
+    }
+
+    public function test_final_electronic_confirmation_converts_reservation_and_emits_invoice_once(): void
+    {
+        $this->authenticateAsCashier();
+        $venda = $this->createSale('100.00');
+        $cash = $this->createMetodo('dinheiro');
+        $electronico = $this->createMetodo('electronico');
+
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $cash->id,
+            'valor' => '40.00',
+        ])->assertCreated();
+
+        $paymentId = $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $electronico->id,
+            'valor' => '60.00',
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'pendente')
+            ->json('pagamento.id');
+
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'pendente',
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'produto_id' => $venda->itens()->value('produto_id'),
+            'quantidade' => 20,
+            'quantidade_reservada' => 1,
+        ]);
+        $this->assertDatabaseCount('facturas', 0);
+
+        $this->postJson("/api/v1/pagamentos/{$paymentId}/confirmar")
+            ->assertOk()
+            ->assertJsonPath('pagamento.estado', 'confirmado');
+
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'concluida',
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'produto_id' => $venda->itens()->value('produto_id'),
+            'quantidade' => 19,
+            'quantidade_reservada' => 0,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 1);
+        $this->assertDatabaseCount('facturas', 1);
+        $this->assertDatabaseCount('factura_itens', 1);
     }
 
     public function test_pending_payment_cannot_be_confirmed_if_it_would_overpay_sale(): void
@@ -224,12 +308,48 @@ class PagamentoTest extends TestCase
         ]);
     }
 
-    private function createSale(string $total, string $estado = 'concluida'): vendas
+    private function createSale(string $total): vendas
     {
-        return vendas::create([
-            'codigo_venda' => 'VEN-'.uniqid(),
-            'total' => $total,
-            'estado' => $estado,
+        $this->ensureCompany();
+        $categoria = Categoria::create(['nome' => 'Categoria '.uniqid()]);
+        $unidade = UnidadeMedida::create([
+            'nome' => 'Unidade '.uniqid(),
+            'sigla' => 'u'.substr(uniqid(), 0, 5),
         ]);
+        $produto = Produtos::create([
+            'nome' => 'Produto '.uniqid(),
+            'descrição' => 'Produto de teste',
+            'codigo_produto' => 'PROD-'.uniqid(),
+            'preço_compra' => '0.00',
+            'preço_venda' => $total,
+            'id_categoria' => $categoria->id,
+            'IVA' => '0.00',
+            'id_unidade' => $unidade->id,
+            'estado' => 'activo',
+        ]);
+        Stock::create([
+            'produto_id' => $produto->id,
+            'quantidade' => 20,
+        ]);
+
+        $venda = app(VendaServices::class)->create([]);
+        app(VendaItemServices::class)->create([
+            'venda_id' => $venda->id,
+            'produto_id' => $produto->id,
+            'quantidade' => 1,
+        ]);
+
+        return $venda->fresh();
+    }
+
+    private function ensureCompany(): void
+    {
+        if (! Empresa::query()->exists()) {
+            Empresa::create([
+                'nome' => 'Empresa de teste',
+                'nif' => 'NIF-'.uniqid(),
+                'endereco' => 'Luanda',
+            ]);
+        }
     }
 }

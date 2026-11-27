@@ -7,6 +7,7 @@ use App\Repositories\StockMovimentRepository;
 use App\Repositories\StockRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StockServices
 {
@@ -52,6 +53,29 @@ class StockServices
         return DB::transaction(function () use ($id, $data): Stock {
             $stock = $this->stockRepository->findOneForUpdate($id);
             $saldoAnterior = (int) $stock->quantidade;
+
+            if (
+                isset($data['produto_id'])
+                && (int) $data['produto_id'] !== (int) $stock->produto_id
+                && (
+                    (int) $stock->quantidade_reservada > 0
+                    || $stock->movimentos()->exists()
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'produto_id' => 'Não é possível reassociar stock com reservas ou movimentos históricos.',
+                ]);
+            }
+
+            if (
+                isset($data['quantidade'])
+                && (int) $data['quantidade'] < (int) $stock->quantidade_reservada
+            ) {
+                throw ValidationException::withMessages([
+                    'quantidade' => 'O saldo não pode ficar abaixo da quantidade reservada para vendas pendentes.',
+                ]);
+            }
+
             $stock = $this->stockRepository->update($stock, $data);
             $saldoPosterior = (int) $stock->quantidade;
 
@@ -80,6 +104,18 @@ class StockServices
     {
         return DB::transaction(function () use ($id): bool {
             $stock = $this->stockRepository->findOneForUpdate($id);
+
+            if ((int) $stock->quantidade_reservada > 0) {
+                throw ValidationException::withMessages([
+                    'stock' => 'Não é possível eliminar stock reservado para vendas pendentes.',
+                ]);
+            }
+
+            if ($stock->movimentos()->exists()) {
+                throw ValidationException::withMessages([
+                    'stock' => 'Não é possível eliminar stock com movimentos históricos.',
+                ]);
+            }
 
             return $this->stockRepository->delete($stock);
         });

@@ -3,13 +3,20 @@
 namespace Tests\Feature;
 
 use App\Models\Categoria;
+use App\Models\Empresa;
+use App\Models\MetodoPagamento;
+use App\Models\Pagamento;
 use App\Models\Produtos;
 use App\Models\Stock;
 use App\Models\UnidadeMedida;
 use App\Models\User;
-use App\Models\VendaItem;
 use App\Models\vendas;
+use App\Repositories\StockRepository;
+use App\Services\VendaItemServices;
+use App\Services\VendaServices;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -24,13 +31,32 @@ class VendaConcluirTest extends TestCase
         [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
 
         $this->postJson("/api/v1/vendas/{$venda->id}/concluir")
-            ->assertOk()
-            ->assertJsonPath('status', true)
-            ->assertJsonPath('venda.estado', 'concluida');
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'A venda só pode ser concluída após a confirmação integral do pagamento.');
 
         $this->assertDatabaseHas('stocks', [
             'id' => $stock->id,
+            'quantidade' => 10,
+            'quantidade_reservada' => 3,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 0);
+
+        $this->createCompany();
+        $method = $this->createPaymentMethod('dinheiro');
+        $this->postJson("/api/v1/vendas/{$venda->id}/pagamentos", [
+            'metodo_pagamento_id' => $method->id,
+            'valor' => $venda->fresh()->total,
+        ])->assertCreated()
+            ->assertJsonPath('pagamento.estado', 'confirmado');
+
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'concluida',
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
             'quantidade' => 7,
+            'quantidade_reservada' => 0,
         ]);
         $this->assertDatabaseHas('stock_movements', [
             'stock_id' => $stock->id,
@@ -39,6 +65,7 @@ class VendaConcluirTest extends TestCase
             'saldo_anterior' => 10,
             'saldo_posterior' => 7,
         ]);
+        $this->assertDatabaseCount('facturas', 1);
 
         $this->postJson("/api/v1/vendas/{$venda->id}/concluir")
             ->assertUnprocessable()
@@ -67,19 +94,38 @@ class VendaConcluirTest extends TestCase
     {
         $this->authenticateAsCashier();
         [$venda, $firstStock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 2);
-        [, $secondStock] = $this->createSaleWithItem(stockQuantity: 1, itemQuantity: 3, venda: $venda);
+        [, $secondStock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3, venda: $venda);
+        $this->createCompany();
+        $method = $this->createPaymentMethod('electronico');
+        $total = $venda->fresh()->total;
+        $userId = (int) auth()->id();
+        Pagamento::create([
+            'venda_id' => $venda->id,
+            'metodo_pagamento_id' => $method->id,
+            'codigo_pagamento' => 'PAG-'.uniqid(),
+            'valor' => $total,
+            'valor_recebido' => $total,
+            'troco' => '0.00',
+            'estado' => 'confirmado',
+            'registrado_por' => $userId,
+            'confirmado_por' => $userId,
+            'confirmado_em' => now(),
+        ]);
+        $secondStock->update(['quantidade' => 0]);
 
         $this->postJson("/api/v1/vendas/{$venda->id}/concluir")
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('quantidade');
+            ->assertJsonValidationErrors('stock');
 
         $this->assertDatabaseHas('stocks', [
             'id' => $firstStock->id,
             'quantidade' => 10,
+            'quantidade_reservada' => 2,
         ]);
         $this->assertDatabaseHas('stocks', [
             'id' => $secondStock->id,
-            'quantidade' => 1,
+            'quantidade' => 0,
+            'quantidade_reservada' => 3,
         ]);
         $this->assertDatabaseHas('vendas', [
             'id' => $venda->id,
@@ -103,27 +149,145 @@ class VendaConcluirTest extends TestCase
         ]);
     }
 
+    public function test_competing_sales_cannot_reserve_the_same_units_twice(): void
+    {
+        $this->authenticateAsCashier();
+        $category = Categoria::create(['nome' => 'Categoria concorrência '.uniqid()]);
+        $unit = UnidadeMedida::create([
+            'nome' => 'Unidade concorrência '.uniqid(),
+            'sigla' => 'c'.substr(uniqid(), 0, 5),
+        ]);
+        $product = Produtos::create([
+            'nome' => 'Produto concorrência',
+            'descrição' => 'Produto de teste',
+            'codigo_produto' => 'PROD-'.uniqid(),
+            'preço_compra' => 80,
+            'preço_venda' => 100,
+            'id_categoria' => $category->id,
+            'IVA' => 0,
+            'id_unidade' => $unit->id,
+        ]);
+        $stock = Stock::create([
+            'produto_id' => $product->id,
+            'quantidade' => 5,
+        ]);
+        $firstSale = app(VendaServices::class)->create([]);
+        $secondSale = app(VendaServices::class)->create([]);
+        $items = app(VendaItemServices::class);
+        $items->create([
+            'venda_id' => $firstSale->id,
+            'produto_id' => $product->id,
+            'quantidade' => 4,
+        ]);
+
+        $this->postJson('/api/v1/venda-itens', [
+            'venda_id' => $secondSale->id,
+            'produto_id' => $product->id,
+            'quantidade' => 2,
+        ])->assertUnprocessable();
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 5,
+            'quantidade_reservada' => 4,
+        ]);
+        $this->assertDatabaseCount('venda_itens', 1);
+    }
+
+    public function test_cancelling_a_pending_sale_releases_its_stock_reservation(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+
+        $this->putJson("/api/v1/vendas/{$venda->id}", ['estado' => 'cancelada'])
+            ->assertOk()
+            ->assertJsonPath('venda.estado', 'cancelada');
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 10,
+            'quantidade_reservada' => 0,
+        ]);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_stock_locks_are_ordered_by_product_id_for_multi_product_sales(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda, $firstStock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 1);
+        [, $secondStock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 1, venda: $venda);
+        $lockingQuery = null;
+
+        DB::listen(function (QueryExecuted $query) use (&$lockingQuery): void {
+            $sql = strtolower($query->sql);
+
+            if (str_contains($sql, 'stocks') && str_contains($sql, 'produto_id') && str_contains($sql, 'order by')) {
+                $lockingQuery = $sql;
+            }
+        });
+
+        $stocks = app(StockRepository::class)->findForProductsForUpdate([
+            $secondStock->produto_id,
+            $firstStock->produto_id,
+        ]);
+
+        $this->assertSame(
+            [$firstStock->produto_id, $secondStock->produto_id],
+            $stocks->keys()->map(fn ($id): int => (int) $id)->all()
+        );
+        $this->assertNotNull($lockingQuery);
+        $this->assertMatchesRegularExpression('/order by .*produto_id.*asc/', $lockingQuery);
+    }
+
+    public function test_manual_stock_adjustment_cannot_consume_reserved_units(): void
+    {
+        $this->authenticateAsAdmin();
+        [$venda, $stock] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+
+        $this->patchJson("/api/v1/stocks/{$stock->id}", [
+            'quantidade' => 2,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('quantidade');
+
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 10,
+            'quantidade_reservada' => 3,
+        ]);
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'estado' => 'pendente',
+        ]);
+    }
+
     private function authenticateAsCashier(): void
+    {
+        Sanctum::actingAs($this->createUserWithRole('caixa'));
+    }
+
+    private function authenticateAsAdmin(): void
+    {
+        Sanctum::actingAs($this->createUserWithRole('admin'));
+    }
+
+    private function createUserWithRole(string $role): User
     {
         $user = User::create([
             'name' => 'Caixa de teste',
-            'email' => 'caixa@example.com',
-            'BI' => '0092772LA010',
+            'email' => $role.'-'.uniqid().'@example.com',
+            'BI' => 'BI-'.uniqid(),
             'telefone' => '927727277',
             'password' => 'senha-segura',
+            'estado' => 'Activo',
         ]);
-        $user->assignRole(Role::findOrCreate('caixa', 'web'));
+        $user->assignRole(Role::findOrCreate($role, 'web'));
 
-        Sanctum::actingAs($user);
+        return $user;
     }
 
     private function createSale(): vendas
     {
-        return vendas::create([
-            'codigo_venda' => 'VEN-'.uniqid(),
-            'subtotal' => 100,
-            'total' => 100,
-        ]);
+        return app(VendaServices::class)->create([]);
     }
 
     /**
@@ -152,18 +316,30 @@ class VendaConcluirTest extends TestCase
         ]);
         $venda ??= $this->createSale();
 
-        VendaItem::create([
+        app(VendaItemServices::class)->create([
             'venda_id' => $venda->id,
             'produto_id' => $produto->id,
             'quantidade' => $itemQuantity,
-            'preco_unitario' => 100,
-            'desconto' => 0,
-            'taxa_iva' => 14,
-            'valor_iva' => 14,
-            'subtotal' => 100,
-            'total' => 114,
         ]);
 
         return [$venda, $stock];
+    }
+
+    private function createCompany(): Empresa
+    {
+        return Empresa::create([
+            'nome' => 'Empresa de teste',
+            'nif' => 'NIF-'.uniqid(),
+            'endereco' => 'Luanda',
+        ]);
+    }
+
+    private function createPaymentMethod(string $code): MetodoPagamento
+    {
+        return MetodoPagamento::create([
+            'nome' => ucfirst($code),
+            'codigo' => $code,
+            'estado' => 'activo',
+        ]);
     }
 }

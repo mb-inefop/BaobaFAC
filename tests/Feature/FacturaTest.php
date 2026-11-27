@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Categoria;
 use App\Models\Empresa;
 use App\Models\FacturaItem;
+use App\Models\MetodoPagamento;
+use App\Models\Pagamento;
 use App\Models\Produtos;
 use App\Models\UnidadeMedida;
 use App\Models\User;
@@ -57,18 +59,40 @@ class FacturaTest extends TestCase
         $this->assertDatabaseCount('factura_itens', 1);
     }
 
-    public function test_emission_rejects_nonconcluded_sales_and_sales_without_items(): void
+    public function test_emission_rejects_a_pending_sale_that_has_items(): void
     {
         $this->authenticateAsCashier();
         $this->createCompany();
-        $pendingSale = $this->createSale('pendente');
-        $completedSale = $this->createSale('concluida');
+        [$pendingSale] = $this->createSaleWithItems(state: 'pendente');
 
         $this->postJson('/api/v1/facturas', ['venda_id' => $pendingSale->id])
-            ->assertUnprocessable();
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'A venda deve estar concluída após o pagamento integral antes de emitir uma factura.');
+
+        $this->assertDatabaseCount('facturas', 0);
+    }
+
+    public function test_emission_rejects_a_completed_sale_without_items(): void
+    {
+        $this->authenticateAsCashier();
+        $this->createCompany();
+        $completedSale = $this->createSale('concluida');
 
         $this->postJson('/api/v1/facturas', ['venda_id' => $completedSale->id])
             ->assertUnprocessable();
+
+        $this->assertDatabaseCount('facturas', 0);
+    }
+
+    public function test_emission_rejects_a_completed_sale_without_full_confirmed_payment(): void
+    {
+        $this->authenticateAsCashier();
+        $this->createCompany();
+        [$sale] = $this->createSaleWithItems(withConfirmedPayment: false);
+
+        $this->postJson('/api/v1/facturas', ['venda_id' => $sale->id])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'A factura só pode ser emitida após a confirmação integral do pagamento.');
 
         $this->assertDatabaseCount('facturas', 0);
     }
@@ -186,7 +210,7 @@ class FacturaTest extends TestCase
         $this->postJson('/api/v1/facturas', ['venda_id' => 1])->assertUnauthorized();
     }
 
-    private function authenticateAsCashier(): void
+    private function authenticateAsCashier(): User
     {
         $user = User::create([
             'name' => 'Caixa de facturação',
@@ -198,6 +222,8 @@ class FacturaTest extends TestCase
         $user->assignRole(Role::findOrCreate('caixa', 'web'));
 
         Sanctum::actingAs($user);
+
+        return $user;
     }
 
     private function createCompany(): Empresa
@@ -226,8 +252,11 @@ class FacturaTest extends TestCase
     /**
      * @return array{vendas, Produtos}
      */
-    private function createSaleWithItems(int $itemCount = 1): array
-    {
+    private function createSaleWithItems(
+        int $itemCount = 1,
+        string $state = 'concluida',
+        bool $withConfirmedPayment = true
+    ): array {
         $categoria = Categoria::create(['nome' => 'Categoria '.uniqid()]);
         $unidade = UnidadeMedida::create([
             'nome' => 'Unidade '.uniqid(),
@@ -243,7 +272,7 @@ class FacturaTest extends TestCase
             'IVA' => 14,
             'id_unidade' => $unidade->id,
         ]);
-        $venda = $this->createSale('concluida');
+        $venda = $this->createSale($state);
 
         for ($index = 0; $index < $itemCount; $index++) {
             VendaItem::create([
@@ -267,6 +296,27 @@ class FacturaTest extends TestCase
             'total_iva' => $this->formatMinorUnits(2520 * $itemCount),
             'total' => $this->formatMinorUnits(20520 * $itemCount),
         ]);
+
+        if ($state === 'concluida' && $withConfirmedPayment) {
+            $method = MetodoPagamento::create([
+                'nome' => 'Dinheiro',
+                'codigo' => 'dinheiro',
+                'estado' => 'activo',
+            ]);
+            $total = $this->formatMinorUnits(20520 * $itemCount);
+            Pagamento::create([
+                'venda_id' => $venda->id,
+                'metodo_pagamento_id' => $method->id,
+                'codigo_pagamento' => 'PAG-'.uniqid(),
+                'valor' => $total,
+                'valor_recebido' => $total,
+                'troco' => '0.00',
+                'estado' => 'confirmado',
+                'registrado_por' => auth()->id(),
+                'confirmado_por' => auth()->id(),
+                'confirmado_em' => now(),
+            ]);
+        }
 
         return [$venda, $produto];
     }

@@ -15,14 +15,12 @@ use App\Models\User;
 use App\Models\vendas;
 use App\Services\CategoriaServices;
 use App\Services\ClienteServices;
-use App\Services\FacturaServices;
 use App\Services\MetodoPagamentoService;
 use App\Services\PagamentoService;
 use App\Services\ProdutoServices;
 use App\Services\StockServices;
 use App\Services\UnidadeMedidaServices;
 use App\Services\UserServices;
-use App\Services\VendaItemServices;
 use App\Services\VendaServices;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
@@ -377,8 +375,6 @@ class DemoDatabaseSeeder extends Seeder
     private function createSales(array $cashiers, array $customerIds, array $products, array $methods): void
     {
         $sales = app(VendaServices::class);
-        $items = app(VendaItemServices::class);
-        $invoices = app(FacturaServices::class);
         $payments = app(PagamentoService::class);
         $saleableProducts = array_slice($products, 0, 35);
         $baseDate = Carbon::now();
@@ -387,25 +383,20 @@ class DemoDatabaseSeeder extends Seeder
             Carbon::setTestNow($baseDate->copy()->subDays(($index * 3) % 181)->setTime(9 + ($index % 8), 0));
             Auth::login($cashiers[$index % count($cashiers)]);
 
-            $sale = $sales->create([
-                'cliente_id' => $customerIds[$index % count($customerIds)],
-            ]);
-
             $itemCount = 2 + ($index % 4);
             $selectedProducts = collect($saleableProducts)->shuffle()->take($itemCount);
-
-            foreach ($selectedProducts as $product) {
-                $items->create([
-                    'venda_id' => $sale->id,
-                    'produto_id' => $product->id,
-                    'quantidade' => 1 + ($index % 3),
-                    'desconto' => $index % 10 === 0 ? '5.00' : '0.00',
-                ]);
-            }
+            $sale = $sales->create([
+                'cliente_id' => $customerIds[$index % count($customerIds)],
+                'itens' => $selectedProducts
+                    ->map(fn (Produtos $product): array => [
+                        'produto_id' => $product->id,
+                        'quantidade' => 1 + ($index % 3),
+                        'desconto' => $index % 10 === 0 ? '5.00' : '0.00',
+                    ])
+                    ->all(),
+            ]);
 
             if ($index < 44) {
-                $sales->concluirVenda($sale->id);
-                $invoices->create($sale->id);
                 $this->createPayment($payments, $sale->id, $sale->fresh(), $methods, $index);
             } elseif ($index >= 52) {
                 $sales->update($sale->id, ['estado' => 'cancelada']);

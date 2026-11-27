@@ -3,10 +3,10 @@
 namespace App\Services;
 
 use App\Exceptions\Business\ProdutoIndisponivelException;
-use App\Exceptions\Business\StockInsuficienteException;
 use App\Models\Produtos;
 use App\Models\VendaItem;
 use App\Models\vendas;
+use App\Repositories\PagamentoRepository;
 use App\Repositories\ProdutoRepository;
 use App\Repositories\VendaItemRepository;
 use App\Repositories\VendaRepository;
@@ -23,6 +23,8 @@ class VendaItemServices
         private VendaItemRepository $vendaItemRepository,
         private ProdutoRepository $produtoRepository,
         private VendaRepository $vendaRepository,
+        private PagamentoRepository $pagamentoRepository,
+        private StockMovimentServices $stockMovimentServices,
         private UserServices $userServices,
     ) {}
 
@@ -42,16 +44,20 @@ class VendaItemServices
             $venda = $this->vendaRepository->findOneForUpdate((int) $data['venda_id']);
             $this->assertVendaPendente($venda);
 
-            $produto = $this->produtoRepository->findOne((int) $data['produto_id']);
+            $produto = $this->produtoRepository->findOneForUpdate((int) $data['produto_id']);
             $quantidade = (int) $data['quantidade'];
-            $this->assertProdutoDisponivel($produto, $quantidade);
+            $this->assertProdutoActivo($produto);
+            $valores = $this->calcularValoresDoItem(
+                $produto,
+                $quantidade,
+                $data['desconto'] ?? '0.00'
+            );
+            $this->stockMovimentServices->changeReservations([
+                $produto->id => $quantidade,
+            ]);
             $item = $this->vendaItemRepository->create([
                 'venda_id' => $venda->id,
-                ...$this->calcularValoresDoItem(
-                    $produto,
-                    $quantidade,
-                    $data['desconto'] ?? '0.00'
-                ),
+                ...$valores,
             ]);
 
             $this->recalcularTotaisDaVenda($venda);
@@ -69,18 +75,29 @@ class VendaItemServices
             $this->assertVendaPendente($venda);
 
             $vendaItem = $this->vendaItemRepository->findOneForUpdate($id);
-            $produto = $this->produtoRepository->findOne(
+            $produto = $this->produtoRepository->findOneForUpdate(
                 (int) ($data['produto_id'] ?? $vendaItem->produto_id)
             );
             $quantidade = (int) ($data['quantidade'] ?? $vendaItem->quantidade);
-            $this->assertProdutoDisponivel($produto, $quantidade);
+            $this->assertProdutoActivo($produto);
+            $values = $this->calcularValoresDoItem(
+                $produto,
+                $quantidade,
+                $data['desconto'] ?? $vendaItem->desconto
+            );
+            $reservationChanges = [];
+
+            if ((int) $vendaItem->produto_id === $produto->id) {
+                $reservationChanges[$produto->id] = $quantidade - (int) $vendaItem->quantidade;
+            } else {
+                $reservationChanges[(int) $vendaItem->produto_id] = -(int) $vendaItem->quantidade;
+                $reservationChanges[$produto->id] = $quantidade;
+            }
+
+            $this->stockMovimentServices->changeReservations($reservationChanges);
             $vendaItem = $this->vendaItemRepository->update($vendaItem, [
                 'produto_id' => $produto->id,
-                ...$this->calcularValoresDoItem(
-                    $produto,
-                    $quantidade,
-                    $data['desconto'] ?? $vendaItem->desconto
-                ),
+                ...$values,
             ]);
 
             $this->recalcularTotaisDaVenda($venda);
@@ -105,6 +122,9 @@ class VendaItemServices
             $venda = $this->vendaRepository->findOneForUpdate((int) $itemAtual->venda_id);
             $this->assertVendaPendente($venda);
             $vendaItem = $this->vendaItemRepository->findOneForUpdate($id);
+            $this->stockMovimentServices->changeReservations([
+                (int) $vendaItem->produto_id => -(int) $vendaItem->quantidade,
+            ]);
             $deleted = $this->vendaItemRepository->delete($vendaItem);
 
             if ($deleted) {
@@ -135,20 +155,24 @@ class VendaItemServices
                 'venda_id' => 'Só é possível alterar itens de uma venda pendente.',
             ]);
         }
+
+        if ($venda->factura()->exists()) {
+            throw ValidationException::withMessages([
+                'venda_id' => 'Não é possível alterar itens associados a uma factura emitida.',
+            ]);
+        }
+
+        if ($this->pagamentoRepository->hasUncancelledForSale($venda->id)) {
+            throw ValidationException::withMessages([
+                'venda_id' => 'Os itens não podem ser alterados depois de registar pagamentos; cancele os pendentes ou solicite estorno.',
+            ]);
+        }
     }
 
-    private function assertProdutoDisponivel(Produtos $produto, int $quantidade): void
+    private function assertProdutoActivo(Produtos $produto): void
     {
         if ($produto->estado !== 'activo') {
             throw new ProdutoIndisponivelException('O produto não está disponível.');
-        }
-
-        $stock = $produto->stock;
-
-        if (! $stock || (int) $stock->quantidade < $quantidade) {
-            throw new StockInsuficienteException(
-                'Quantidade solicitada superior ao stock disponível ou produto sem stock associado.'
-            );
         }
     }
 

@@ -6,10 +6,14 @@ use App\Models\Categoria;
 use App\Models\Produtos;
 use App\Models\Stock;
 use App\Models\UnidadeMedida;
+use App\Models\User;
 use App\Models\VendaItem;
 use App\Models\vendas;
+use App\Services\UserServices;
 use App\Services\VendaItemServices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class VendaItemServiceLayerTest extends TestCase
@@ -18,6 +22,10 @@ class VendaItemServiceLayerTest extends TestCase
 
     public function test_venda_items_use_the_service_and_keep_venda_and_product_relationships(): void
     {
+        $this->authenticateAsCashier();
+        $authorizer = $this->createUserWithRole('gerente');
+        $credential = app(UserServices::class)->emitAuthorizationCredential($authorizer->id)['credencial'];
+
         $categoria = Categoria::create(['nome' => 'Categoria teste']);
         $unidade = UnidadeMedida::create(['nome' => 'Unidade teste', 'sigla' => 'ut']);
         $produto = Produtos::create([
@@ -61,6 +69,11 @@ class VendaItemServiceLayerTest extends TestCase
         $this->assertTrue($service->getAll()->contains('id', $vendaItem->id));
         $this->assertSame('200.00', $venda->fresh()->subtotal);
         $this->assertSame('228.00', $venda->fresh()->total);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade' => 20,
+            'quantidade_reservada' => 2,
+        ]);
 
         $produto->update(['preço_venda' => 120, 'IVA' => 20]);
         $this->assertSame('100.00', $vendaItem->fresh()->preco_unitario);
@@ -73,9 +86,40 @@ class VendaItemServiceLayerTest extends TestCase
         $this->assertSame('432.00', $updatedItem->total);
         $this->assertSame('360.00', $venda->fresh()->subtotal);
         $this->assertSame('432.00', $venda->fresh()->total);
-        $this->assertTrue($service->delete($vendaItem->id));
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade_reservada' => 3,
+        ]);
+
+        $deleted = $service->delete($vendaItem->id, $credential, 'Teste de libertação');
+        $this->assertSame($vendaItem->id, $deleted['item_id']);
         $this->assertDatabaseMissing('venda_itens', ['id' => $vendaItem->id]);
         $this->assertSame('0.00', $venda->fresh()->subtotal);
         $this->assertSame('0.00', $venda->fresh()->total);
+        $this->assertDatabaseHas('stocks', [
+            'id' => $stock->id,
+            'quantidade_reservada' => 0,
+        ]);
+    }
+
+    private function authenticateAsCashier(): void
+    {
+        Sanctum::actingAs($this->createUserWithRole('caixa'));
+    }
+
+    private function createUserWithRole(string $role): User
+    {
+        Role::findOrCreate($role, 'web');
+        $user = User::create([
+            'name' => ucfirst($role).' de teste',
+            'email' => $role.'-'.uniqid().'@example.com',
+            'BI' => 'BI-'.uniqid(),
+            'telefone' => '927727277',
+            'password' => 'senha-segura',
+            'estado' => 'Activo',
+        ]);
+        $user->assignRole($role);
+
+        return $user;
     }
 }

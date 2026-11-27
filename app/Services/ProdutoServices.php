@@ -6,6 +6,7 @@ use App\Models\Produtos;
 use App\Repositories\ProdutoRepository;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ProdutoServices
 {
@@ -42,7 +43,7 @@ class ProdutoServices
     public function update(int $id, array $produtoRequest): Produtos
     {
         return DB::transaction(function () use ($id, $produtoRequest): Produtos {
-            $produto = $this->produtoRepository->findOne($id);
+            $produto = $this->produtoRepository->findOneForUpdate($id);
             $oldPrice = [
                 'preço_compra' => $produto->{'preço_compra'},
                 'preço_venda' => $produto->{'preço_venda'},
@@ -75,7 +76,28 @@ class ProdutoServices
     public function delete(int $id): bool
     {
         return DB::transaction(function () use ($id): bool {
-            $produto = $this->produtoRepository->findOne($id);
+            $produto = $this->produtoRepository->findOneForUpdate($id);
+
+            if ($produto->itens_venda()->exists()) {
+                throw ValidationException::withMessages([
+                    'produto' => 'Não é possível eliminar um produto associado ao histórico de vendas.',
+                ]);
+            }
+
+            $stock = $produto->stock()->first();
+
+            if (
+                $stock
+                && (
+                    (int) $stock->quantidade_reservada > 0
+                    || $stock->movimentos()->exists()
+                )
+            ) {
+                throw ValidationException::withMessages([
+                    'produto' => 'Não é possível eliminar um produto com reservas ou movimentos de stock.',
+                ]);
+            }
+
             app(AuditoriaServices::class)->record('Produtos', 'Desactivação/eliminação de produto', $produto->id);
 
             return $this->produtoRepository->delete($produto);

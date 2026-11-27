@@ -10,6 +10,7 @@ use App\Repositories\EmpresaRepository;
 use App\Repositories\FacturaRepository;
 use App\Repositories\PagamentoRepository;
 use App\Repositories\VendaRepository;
+use App\Support\Money;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Response;
@@ -50,7 +51,7 @@ class FacturaServices
             $venda = $this->vendaRepository->findOneForUpdate($vendaId);
             if ($venda->estado !== 'concluida') {
                 throw new vendaNaoConcluidaException(
-                    'A venda deve estar concluída antes de emitir uma factura.'
+                    'A venda deve estar concluída após o pagamento integral antes de emitir uma factura.'
                 );
             }
 
@@ -65,6 +66,16 @@ class FacturaServices
             if ($venda->itens->isEmpty()) {
                 throw new VendaSemItensException(
                     'Não é possível emitir uma factura para uma venda sem itens.'
+                );
+            }
+
+            $paidAmount = $this->pagamentoRepository->confirmedForSale($venda->id)
+                ->sum(fn ($payment): int => Money::toCents((string) $payment->valor));
+            $saleTotal = Money::toCents((string) $venda->total);
+
+            if ($paidAmount !== $saleTotal) {
+                throw new vendaNaoConcluidaException(
+                    'A factura só pode ser emitida após a confirmação integral do pagamento.'
                 );
             }
 

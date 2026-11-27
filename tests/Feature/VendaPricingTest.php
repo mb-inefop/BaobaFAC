@@ -37,6 +37,37 @@ class VendaPricingTest extends TestCase
         $this->assertStringStartsWith('VEN-', $response->json('venda.codigo_venda'));
     }
 
+    public function test_sale_creation_accepts_and_processes_nested_items(): void
+    {
+        $this->authenticateAsCashier();
+        $produto = $this->createProduct();
+
+        $response = $this->postJson('/api/v1/vendas', [
+            'itens' => [[
+                'produto_id' => $produto->id,
+                'quantidade' => 2,
+                'desconto' => 10,
+            ]],
+        ])
+            ->assertCreated()
+            ->assertJsonPath('venda.subtotal', '200.00')
+            ->assertJsonPath('venda.desconto_total', '20.00')
+            ->assertJsonPath('venda.total_iva', '25.20')
+            ->assertJsonPath('venda.total', '205.20');
+
+        $this->assertDatabaseHas('venda_itens', [
+            'venda_id' => $response->json('venda.id'),
+            'produto_id' => $produto->id,
+            'quantidade' => 2,
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'produto_id' => $produto->id,
+            'quantidade' => 20,
+            'quantidade_reservada' => 2,
+        ]);
+        $this->assertDatabaseCount('facturas', 0);
+    }
+
     public function test_sale_creation_rejects_backend_owned_fields(): void
     {
         $this->authenticateAsCashier();

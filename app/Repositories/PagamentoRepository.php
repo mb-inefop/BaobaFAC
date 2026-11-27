@@ -46,6 +46,14 @@ class PagamentoRepository
             ->get(['valor']);
     }
 
+    public function hasUncancelledForSale(int $vendaId): bool
+    {
+        return Pagamento::query()
+            ->where('venda_id', $vendaId)
+            ->whereIn('estado', ['pendente', 'confirmado'])
+            ->exists();
+    }
+
     public function activeMetodo(int $id): ?MetodoPagamento
     {
         return MetodoPagamento::query()
@@ -68,6 +76,7 @@ class PagamentoRepository
     {
         return vendas::query()->findOrFail($id);
     }
+
     public function findForFacture(int $vendaId): ?Pagamento
     {
         return Pagamento::query()
@@ -75,6 +84,4 @@ class PagamentoRepository
             ->where('estado', 'confirmado')
             ->first();
     }
-  
-
 }

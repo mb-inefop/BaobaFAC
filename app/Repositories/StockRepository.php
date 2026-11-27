@@ -22,6 +22,16 @@ class StockRepository
         return Stock::query()->lockForUpdate()->findOrFail($id);
     }
 
+    public function findForProductsForUpdate(array $productIds): Collection
+    {
+        return Stock::query()
+            ->whereIn('produto_id', $productIds)
+            ->orderBy('produto_id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('produto_id');
+    }
+
     public function create(array $data): Stock
     {
         return Stock::create($data);

@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\RelatoriosService;
 use Database\Seeders\DemoDatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use App\Services\RelatoriosService;
 use Tests\TestCase;
 
 class DemoDatabaseSeederTest extends TestCase
@@ -45,7 +45,7 @@ class DemoDatabaseSeederTest extends TestCase
 
         $service = app(RelatoriosService::class);
         $sales = $service->vendas(['periodo' => 'anual']);
-        $this->assertSame(44, $sales['indicadores']['Vendas concluídas']);
+        $this->assertSame(18, $sales['indicadores']['Vendas concluídas']);
         $this->assertSame(
             round((float) DB::table('vendas')->where('estado', 'concluida')->sum('total'), 2),
             round((float) $sales['indicadores']['Valor vendido'], 2)
@@ -71,7 +71,7 @@ class DemoDatabaseSeederTest extends TestCase
         $this->assertSame(40, $customerReport['indicadores']['Clientes registados']);
 
         $invoiceReport = $service->facturas(['periodo' => 'anual']);
-        $this->assertSame(44, $invoiceReport['indicadores']['Facturas emitidas']);
+        $this->assertSame(18, $invoiceReport['indicadores']['Facturas emitidas']);
         $this->assertSame(
             round((float) DB::table('facturas')->sum('total'), 2),
             round((float) $invoiceReport['indicadores']['Valor facturado'], 2)
@@ -99,12 +99,12 @@ class DemoDatabaseSeederTest extends TestCase
         $this->assertSame(50, DB::table('stocks')->count());
         $this->assertSame(60, DB::table('vendas')->count());
         $this->assertSame(210, DB::table('venda_itens')->count());
-        $this->assertSame(44, DB::table('facturas')->count());
-        $this->assertSame(154, DB::table('factura_itens')->count());
+        $this->assertSame(18, DB::table('facturas')->count());
+        $this->assertSame(61, DB::table('factura_itens')->count());
         $this->assertSame(44, DB::table('pagamentos')->count());
 
-        $this->assertSame(44, DB::table('vendas')->where('estado', 'concluida')->count());
-        $this->assertSame(8, DB::table('vendas')->where('estado', 'pendente')->count());
+        $this->assertSame(18, DB::table('vendas')->where('estado', 'concluida')->count());
+        $this->assertSame(34, DB::table('vendas')->where('estado', 'pendente')->count());
         $this->assertSame(8, DB::table('vendas')->where('estado', 'cancelada')->count());
         $this->assertSame(27, DB::table('pagamentos')->where('estado', 'confirmado')->count());
         $this->assertSame(9, DB::table('pagamentos')->where('estado', 'pendente')->count());

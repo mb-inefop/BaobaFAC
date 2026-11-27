@@ -6,6 +6,7 @@ use App\Exceptions\Business\PagamentoNegocioException;
 use App\Models\Pagamento;
 use App\Repositories\PagamentoRepository;
 use App\Repositories\VendaRepository;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,8 @@ class PagamentoService
 {
     public function __construct(
         private PagamentoRepository $pagamentoRepository,
-        private VendaRepository $vendaRepository
+        private VendaRepository $vendaRepository,
+        private VendaServices $vendaServices
     ) {}
 
     public function getAll(): Collection
@@ -39,14 +41,14 @@ class PagamentoService
     {
         $venda = $this->pagamentoRepository->findSale($vendaId);
         $recebido = $this->confirmedAmountInCents($vendaId);
-        $total = $this->toCents((string) $venda->total);
+        $total = Money::toCents((string) $venda->total);
         $emDivida = max(0, $total - $recebido);
 
         return [
             'venda_id' => $venda->id,
-            'valor_total' => $this->fromCents($total),
-            'valor_recebido' => $this->fromCents($recebido),
-            'valor_em_divida' => $this->fromCents($emDivida),
+            'valor_total' => Money::fromCents($total),
+            'valor_recebido' => Money::fromCents($recebido),
+            'valor_em_divida' => Money::fromCents($emDivida),
             'estado_financeiro' => $emDivida === 0
                 ? 'paga'
                 : ($recebido > 0 ? 'parcial' : 'pendente'),
@@ -59,9 +61,9 @@ class PagamentoService
             $pagamento = DB::transaction(function () use ($vendaId, $data): Pagamento {
                 $venda = $this->vendaRepository->findOneForUpdate($vendaId);
 
-                if ($venda->estado !== 'concluida') {
+                if ($venda->estado !== 'pendente') {
                     throw new PagamentoNegocioException(
-                        'Só é possível registar pagamentos em vendas concluídas.'
+                        'Só é possível registar pagamentos em vendas pendentes.'
                     );
                 }
 
@@ -73,12 +75,12 @@ class PagamentoService
                     );
                 }
 
-                $valorRecebido = $this->toCents((string) $data['valor']);
+                $valorRecebido = Money::toCents((string) $data['valor']);
                 if ($valorRecebido <= 0) {
                     throw new PagamentoNegocioException('O valor do pagamento deve ser superior a zero.');
                 }
 
-                $total = $this->toCents((string) $venda->total);
+                $total = Money::toCents((string) $venda->total);
 
                 $recebido = $this->confirmedAmountInCents($venda->id);
 
@@ -109,9 +111,9 @@ class PagamentoService
                     'venda_id' => $venda->id,
                     'metodo_pagamento_id' => $metodo->id,
                     'codigo_pagamento' => 'PAG-'.Str::upper((string) Str::ulid()),
-                    'valor' => $this->fromCents($valorAplicado),
-                    'troco' => $this->fromCents($troco),
-                    'valor_recebido' => $this->fromCents($valorRecebido),
+                    'valor' => Money::fromCents($valorAplicado),
+                    'troco' => Money::fromCents($troco),
+                    'valor_recebido' => Money::fromCents($valorRecebido),
                     'referencia' => $data['referencia'] ?? null, // TRX, MCE, TPA, DEP, CSH
                     'estado' => $confirmado ? 'confirmado' : 'pendente',
                     'observacoes' => $data['observacoes'] ?? null,
@@ -132,6 +134,10 @@ class PagamentoService
                         'Confirmação de pagamento',
                         $pagamento->id
                     );
+
+                    if ($recebido + $valorAplicado >= $total) {
+                        $this->vendaServices->concluirVenda($venda->id);
+                    }
                 }
 
                 return $pagamento;
@@ -152,9 +158,9 @@ class PagamentoService
                 $venda = $this->pagamentoRepository->findSaleForUpdate($pagamento->venda_id);
                 $pagamento = $this->pagamentoRepository->findForUpdate($id);
 
-                if ($venda->estado !== 'concluida') {
+                if ($venda->estado !== 'pendente') {
                     throw new PagamentoNegocioException(
-                        'Só é possível confirmar pagamentos de vendas concluídas.'
+                        'Só é possível confirmar pagamentos de vendas pendentes.'
                     );
                 }
 
@@ -165,8 +171,8 @@ class PagamentoService
                 }
 
                 $recebido = $this->confirmedAmountInCents($venda->id);
-                $total = $this->toCents((string) $venda->total);
-                $valor = $this->toCents((string) $pagamento->valor);
+                $total = Money::toCents((string) $venda->total);
+                $valor = Money::toCents((string) $pagamento->valor);
 
                 if ($valor > $total - $recebido) {
                     throw new PagamentoNegocioException(
@@ -182,6 +188,10 @@ class PagamentoService
                 $pagamento = $this->pagamentoRepository->findOne($pagamento->id);
                 app(AuditoriaServices::class)->record('Pagamentos', 'Confirmação de pagamento', $pagamento->id);
 
+                if ($recebido + $valor >= $total) {
+                    $this->vendaServices->concluirVenda($venda->id);
+                }
+
                 return $pagamento;
             });
         } catch (PagamentoNegocioException $exception) {
@@ -194,6 +204,8 @@ class PagamentoService
     {
         try {
             return DB::transaction(function () use ($id): Pagamento {
+                $pagamento = $this->pagamentoRepository->findOne($id);
+                $this->pagamentoRepository->findSaleForUpdate($pagamento->venda_id);
                 $pagamento = $this->pagamentoRepository->findForUpdate($id);
 
                 if ($pagamento->estado !== 'pendente') {
@@ -218,19 +230,7 @@ class PagamentoService
     private function confirmedAmountInCents(int $vendaId): int
     {
         return $this->pagamentoRepository->confirmedForSale($vendaId)
-            ->sum(fn (Pagamento $pagamento): int => $this->toCents((string) $pagamento->valor));
-    }
-
-    private function toCents(string $amount): int
-    {
-        [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
-
-        return ((int) $whole * 100) + (int) str_pad($fraction, 2, '0');
-    }
-
-    private function fromCents(int $amount): string
-    {
-        return intdiv($amount, 100).'.'.str_pad((string) ($amount % 100), 2, '0', STR_PAD_LEFT);
+            ->sum(fn (Pagamento $pagamento): int => Money::toCents((string) $pagamento->valor));
     }
 
     private function recordRejectedAttempt(PagamentoNegocioException $exception, int $entityId): void

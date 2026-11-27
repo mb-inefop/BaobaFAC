@@ -11,11 +11,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Table('stocks')]
-#[Fillable('produto_id', 'quantidade', 'quantidade_minima')]
+#[Fillable('produto_id', 'quantidade', 'quantidade_reservada', 'quantidade_minima')]
 class Stock extends Model
 {
     /** @use HasFactory<StockFactory> */
     use HasFactory;
+
+    protected function casts(): array
+    {
+        return [
+            'quantidade' => 'integer',
+            'quantidade_reservada' => 'integer',
+            'quantidade_minima' => 'integer',
+        ];
+    }
 
     public function produtos(): BelongsTo
     {
