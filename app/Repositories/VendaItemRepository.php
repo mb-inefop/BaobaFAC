@@ -13,14 +13,15 @@ class VendaItemRepository
         return VendaItem::orderByDesc('id')->get();
     }
 
-     public function getAllItemFromVenda(vendas $venda){
-            return vendaItem::where('venda_id', $venda->id)->get();
-        }
+    public function getAllItemFromVenda(vendas $venda): Collection
+    {
+        return VendaItem::where('venda_id', $venda->id)->get();
+    }
 
-        public function getVenda(int $id)
-        {
-            return vendas::where('id', $id)->first();
-        }
+    public function getVenda(int $id): vendas
+    {
+        return vendas::findOrFail($id);
+    }
     public function findOne(int $id): VendaItem
     {
         return VendaItem::findOrFail($id);

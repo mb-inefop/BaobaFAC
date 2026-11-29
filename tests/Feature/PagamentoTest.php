@@ -70,6 +70,7 @@ class PagamentoTest extends TestCase
             'quantidade' => 20,
             'quantidade_reservada' => 1,
         ]);
+        $this->assertDatabaseCount('facturas', 0);
     }
 
     public function test_electronic_payment_can_be_registered_as_the_first_payment_for_a_sale(): void

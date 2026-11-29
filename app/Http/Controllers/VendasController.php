@@ -61,6 +61,60 @@ use OpenApi\Attributes as OA;
     ]
 )]
 #[OA\Schema(
+    schema: 'VendaItens',
+    type: 'object',
+    properties: [
+        new OA\Property(property: 'id', type: 'integer', example: 1),
+        new OA\Property(property: 'venda_id', type: 'integer', example: 1),
+        new OA\Property(property: 'produto_id', type: 'integer', example: 1),
+        new OA\Property(property: 'quantidade', type: 'integer', example: 2),
+        new OA\Property(
+            property: 'preco_unitario',
+            type: 'number',
+            format: 'float',
+            example: 500.00,
+            description: 'Preço unitário do produto no momento da venda.'
+        ),
+        new OA\Property(
+            property: 'desconto',
+            type: 'number',
+            format: 'float',
+            example: 50.00,
+            description: 'Desconto aplicado ao item. Por defeito é 0.'
+        ),
+        new OA\Property(
+            property: 'taxa_iva',
+            type: 'number',
+            format: 'float',
+            example: 14.00,
+            description: 'Percentagem de IVA aplicada ao item.'
+        ),
+        new OA\Property(
+            property: 'valor_iva',
+            type: 'number',
+            format: 'float',
+            example: 133.00,
+            description: 'Calculado pelo backend com base na taxa de IVA.'
+        ),
+        new OA\Property(
+            property: 'subtotal',
+            type: 'number',
+            format: 'float',
+            example: 950.00,
+            description: 'Calculado pelo backend (quantidade x preço unitário - desconto).'
+        ),
+        new OA\Property(
+            property: 'total',
+            type: 'number',
+            format: 'float',
+            example: 1083.00,
+            description: 'Calculado pelo backend (subtotal + valor do IVA).'
+        ),
+        new OA\Property(property: 'created_at', type: 'string', format: 'date-time'),
+        new OA\Property(property: 'updated_at', type: 'string', format: 'date-time'),
+    ]
+)]
+#[OA\Schema(
     schema: 'CriarVendaRequest',
     type: 'object',
     description: 'Inicia uma venda pendente. O cliente e os itens são opcionais; os itens enviados ficam reservados no stock. A factura só é emitida após confirmação integral do pagamento.',
@@ -178,6 +232,39 @@ class VendasController extends Controller
             'status' => true,
             'message' => 'Lista de vendas realizadas',
             'vendas' => $this->vendasService->getAll(),
+        ]);
+    }
+    #[OA\Get(
+        path: '/api/v1/vendas/{id}/itens',
+        summary: 'Listar itens de uma venda',
+        description: 'Retorna todos os itens associados à venda indicada.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Lista de itens da venda retornada com sucesso',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Lista de itens da venda'),
+                    new OA\Property(property: 'itens', type: 'array', items: new OA\Items(ref: '#/components/schemas/VendaItens')),
+                ])
+            ),
+            new OA\Response(response: 404, description: 'Venda não encontrada'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function getAllItens(int $id): JsonResponse
+    {
+        $itens = $this->vendasService->getAllItens($id);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Lista de itens da venda',
+            'itens' => $itens,
         ]);
     }
 

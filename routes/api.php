@@ -107,6 +107,7 @@ Route::prefix('v1')->group(function () {
         // Rotas de vendas
         Route::get('/vendas', [VendasController::class, 'index'])->middleware('role:admin|gerente|caixa');
         Route::get('/vendas/{id}', [VendasController::class, 'show'])->middleware('role:admin|gerente|caixa');
+        Route::get('/vendas/{id}/itens', [VendasController::class, 'getAllItens'])->middleware('role:admin|gerente|caixa');
         Route::post('/vendas', [VendasController::class, 'store'])->middleware('role:admin|gerente|caixa');
         Route::post('/vendas/{id}/concluir', [VendasController::class, 'concluir'])->middleware('role:admin|gerente|caixa');
         Route::put('/vendas/{id}', [VendasController::class, 'update'])->middleware('role:admin|gerente|caixa');

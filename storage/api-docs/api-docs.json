@@ -4497,6 +4497,133 @@
                 ]
             }
         },
+        "/api/v1/vendas/{id}/itens": {
+            "get": {
+                "tags": [
+                    "Vendas"
+                ],
+                "summary": "Listar itens de uma venda",
+                "description": "Retorna todos os itens associados à venda indicada.",
+                "operationId": "ff15154b170c19d84c1513060368e64f",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lista de itens da venda retornada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Lista de itens da venda"
+                                        },
+                                        "itens": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/VendaItens"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Venda não encontrada"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Vendas"
+                ],
+                "summary": "Actualizar Item de venda",
+                "description": "Actualiza o cliente ou cancela uma venda pendente. Os valores comerciais são calculados pelo backend.",
+                "operationId": "3e29c6d8dd9395e92c6e7c540de0370e",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "description": "id da venda",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ActualizarVendaitemRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Item actualizada com sucesso",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean",
+                                            "example": true
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "example": "Item actualizada com sucesso"
+                                        },
+                                        "venda": {
+                                            "$ref": "#/components/schemas/Vendas"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Item não encontrada"
+                    },
+                    "422": {
+                        "description": "Dados inválidos ou venda não pendente"
+                    },
+                    "401": {
+                        "description": "Não autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
         "/api/v1/vendas/{id}": {
             "get": {
                 "tags": [
@@ -4662,76 +4789,6 @@
                     },
                     "422": {
                         "description": "Venda não pendente, factura emitida ou pagamento confirmado"
-                    },
-                    "401": {
-                        "description": "Não autenticado"
-                    }
-                },
-                "security": [
-                    {
-                        "bearerAuth": []
-                    }
-                ]
-            }
-        },
-        "/api/v1/vendas/{id}/itens": {
-            "put": {
-                "tags": [
-                    "Vendas"
-                ],
-                "summary": "Actualizar Item de venda",
-                "description": "Actualiza o cliente ou cancela uma venda pendente. Os valores comerciais são calculados pelo backend.",
-                "operationId": "3e29c6d8dd9395e92c6e7c540de0370e",
-                "parameters": [
-                    {
-                        "name": "id",
-                        "in": "path",
-                        "description": "id da venda",
-                        "required": true,
-                        "schema": {
-                            "type": "integer"
-                        }
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/ActualizarVendaitemRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "Item actualizada com sucesso",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "properties": {
-                                        "status": {
-                                            "type": "boolean",
-                                            "example": true
-                                        },
-                                        "message": {
-                                            "type": "string",
-                                            "example": "Item actualizada com sucesso"
-                                        },
-                                        "venda": {
-                                            "$ref": "#/components/schemas/Vendas"
-                                        }
-                                    },
-                                    "type": "object"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Item não encontrada"
-                    },
-                    "422": {
-                        "description": "Dados inválidos ou venda não pendente"
                     },
                     "401": {
                         "description": "Não autenticado"
@@ -6067,6 +6124,71 @@
                             "concluida",
                             "cancelada"
                         ]
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "type": "object"
+            },
+            "VendaItens": {
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "venda_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "produto_id": {
+                        "type": "integer",
+                        "example": 1
+                    },
+                    "quantidade": {
+                        "type": "integer",
+                        "example": 2
+                    },
+                    "preco_unitario": {
+                        "description": "Preço unitário do produto no momento da venda.",
+                        "type": "number",
+                        "format": "float",
+                        "example": 500
+                    },
+                    "desconto": {
+                        "description": "Desconto aplicado ao item. Por defeito é 0.",
+                        "type": "number",
+                        "format": "float",
+                        "example": 50
+                    },
+                    "taxa_iva": {
+                        "description": "Percentagem de IVA aplicada ao item.",
+                        "type": "number",
+                        "format": "float",
+                        "example": 14
+                    },
+                    "valor_iva": {
+                        "description": "Calculado pelo backend com base na taxa de IVA.",
+                        "type": "number",
+                        "format": "float",
+                        "example": 133
+                    },
+                    "subtotal": {
+                        "description": "Calculado pelo backend (quantidade x preço unitário - desconto).",
+                        "type": "number",
+                        "format": "float",
+                        "example": 950
+                    },
+                    "total": {
+                        "description": "Calculado pelo backend (subtotal + valor do IVA).",
+                        "type": "number",
+                        "format": "float",
+                        "example": 1083
                     },
                     "created_at": {
                         "type": "string",

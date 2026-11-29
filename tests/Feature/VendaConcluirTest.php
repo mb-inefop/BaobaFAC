@@ -92,6 +92,23 @@ class VendaConcluirTest extends TestCase
         $this->assertDatabaseCount('stock_movements', 0);
     }
 
+    public function test_sales_items_endpoint_returns_items_and_404_for_a_missing_sale(): void
+    {
+        $this->authenticateAsCashier();
+        [$venda] = $this->createSaleWithItem(stockQuantity: 10, itemQuantity: 3);
+
+        $this->getJson("/api/v1/vendas/{$venda->id}/itens")
+            ->assertOk()
+            ->assertJsonPath('status', true)
+            ->assertJsonPath('message', 'Lista de itens da venda')
+            ->assertJsonCount(1, 'itens')
+            ->assertJsonPath('itens.0.venda_id', $venda->id)
+            ->assertJsonPath('itens.0.quantidade', 3);
+
+        $this->getJson('/api/v1/vendas/999999/itens')
+            ->assertNotFound();
+    }
+
     public function test_stock_failure_rolls_back_all_movements_and_sale_status(): void
     {
         $this->authenticateAsCashier();

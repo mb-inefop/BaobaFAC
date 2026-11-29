@@ -79,15 +79,19 @@ class VendaServices
                 $this->vendaItemRepository->create($dadosItem);
             }
 
-            //criar a factura 
-
-    
             //adiconar os valores totais da venda 
             $this->recalcularTotaisDaVenda($venda);
             app(AuditoriaServices::class)->record('Vendas', 'Criação de venda', $venda->id);
 
             return $this->vendaRepository->findOne($venda->id);
         });
+    }
+
+    public function getAllItens(int $id): Collection
+    {
+        $venda = $this->vendaItemRepository->getVenda($id);
+
+        return $this->vendaItemRepository->getAllItemFromVenda($venda);
     }
 
     public function itemUpdate(int $id, array $data){
