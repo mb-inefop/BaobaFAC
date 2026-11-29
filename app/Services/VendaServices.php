@@ -7,6 +7,7 @@ use App\Exceptions\Business\ProdutoIndisponivelException;
 use App\Exceptions\Business\VendaJaConcluidaException;
 use App\Exceptions\Business\VendaSemItensException;
 use App\Models\Produtos;
+use App\Models\VendaItem;
 use App\Models\vendas;
 use App\Repositories\PagamentoRepository;
 use App\Repositories\ProdutoRepository;
@@ -79,7 +80,7 @@ class VendaServices
             }
 
             //criar a factura 
-            
+
     
             //adiconar os valores totais da venda 
             $this->recalcularTotaisDaVenda($venda);
@@ -89,6 +90,25 @@ class VendaServices
         });
     }
 
+    public function itemUpdate(int $id, array $data){
+        return DB::transaction(function () use($id, $data): VendaItem {
+             $venda = $this->vendaRepository->findOneForUpdate($id);
+
+            if ($venda->estado !== 'pendente') {
+                throw ValidationException::withMessages([
+                    'estado' => 'Só é possível alterar itens de uma venda pendente.'
+                ]);
+            }
+            foreach($data as $itens){
+            $vendaItem =$this->vendaItemRepository->findOne($itens['id']);   
+            $this->vendaItemRepository->updateQuantidade($vendaItem, $itens); 
+
+            }
+            return $this->vendaItemRepository->getAllItemFromVenda($venda);
+
+        });
+
+    }
     public function update(int $id, array $data): vendas
     {
         return DB::transaction(function () use ($id, $data): vendas {
@@ -183,6 +203,20 @@ class VendaServices
             $this->cancelPendingSale($venda);
 
             return true;
+        });
+    }
+    public function destroyItem(int $id): bool
+    {
+        return DB::transaction(function () use ($id): bool {
+            $item = $this->vendaItemRepository->findOne($id);
+            $venda = $this->vendaItemRepository->getVenda($item->venda_id);
+            if($venda->estado != 'pendente'){
+                 throw ValidationException::withMessages([
+                'estado' => 'Apenas é possivel remover itens de venda com estado pendente.',
+            ]);
+            }
+            
+            return $this->vendaItemRepository->delete($item);
         });
     }
 

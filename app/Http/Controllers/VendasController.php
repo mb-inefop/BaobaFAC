@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VendaItemRequest;
 use App\Http\Requests\VendasRequest;
 use App\Services\VendaServices;
 use Illuminate\Http\JsonResponse;
@@ -124,6 +125,27 @@ use OpenApi\Attributes as OA;
             type: 'string',
             enum: ['cancelada'],
             description: 'Para cancelar uma venda pendente.'
+        ),
+    ]
+)]
+#[OA\Schema(
+    schema: 'ActualizarVendaitemRequest',
+    type: 'object',
+    description: 'Permite actualizar o item de uma venda que ainda esteja pendente.',
+    properties: [
+  
+        new OA\Property(
+            property: 'item_id',
+            type: 'integer',
+            nullable: false,
+            example: 1,
+            description: 'Identificador do Item da Vendas.'
+        ),
+        new OA\Property(
+            property: 'quantidade',
+            type: 'integer',
+            example:1,
+            description: 'Quantidade do produto.'
         ),
     ]
 )]
@@ -264,6 +286,45 @@ class VendasController extends Controller
             'venda' => $venda,
         ]);
     }
+       #[OA\Put(
+        path: '/api/v1/vendas/{id}/itens',
+        summary: 'Actualizar Item de venda',
+        description: 'Actualiza o cliente ou cancela uma venda pendente. Os valores comerciais são calculados pelo backend.',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer'), description:'id da venda'),
+        ],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(ref: '#/components/schemas/ActualizarVendaitemRequest')
+        ),
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'Item actualizada com sucesso',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Item actualizada com sucesso'),
+                    new OA\Property(property: 'venda', ref: '#/components/schemas/Vendas'),
+                ])
+            ),
+            new OA\Response(response: 404, description: 'Item não encontrada'),
+            new OA\Response(response: 422, description: 'Dados inválidos ou venda não pendente'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+
+    public function itemUpdate(VendaItemRequest $request, int $id): JsonResponse
+    {
+        $item = $this->vendasService->itemUpdate($id, $request->validated());
+        return response()->json([
+            'status'=> true,
+            'message'=>'itens actualizado com sucesso',
+            'item' => $item
+        ]);
+
+    }
 
     #[OA\Post(
         path: '/api/v1/vendas/{id}/concluir',
@@ -291,7 +352,37 @@ class VendasController extends Controller
             'venda' => $venda,
         ]);
     }
+  #[OA\Delete(
+        path: '/api/v1/Vendas/{id}/itens',
+        summary: 'Eliminar item de uma Venda',
+        description: 'Eliminar um item vinculado a uma venda ',
+        security: [['bearerAuth' => []]],
+        tags: ['Vendas'],
+        parameters: [
+            new OA\Parameter(name: 'id', in: 'path', required: true, schema: new OA\Schema(type: 'integer')),
+        ],
+        responses: [
+            new OA\Response(
+                response: 200,
+                description: 'item eliminado com sucesso.',
+                content: new OA\JsonContent(properties: [
+                    new OA\Property(property: 'status', type: 'boolean', example: true),
+                    new OA\Property(property: 'message', type: 'string', example: 'Item iliminado com sucesso'),
+                ])
+            ),
+            new OA\Response(response: 404, description: 'item não encontrada'),
+            new OA\Response(response: 422, description: 'Venda não pendente, factura emitida ou pagamento confirmado'),
+            new OA\Response(response: 401, description: 'Não autenticado'),
+        ]
+    )]
+    public function itemdestroy(int $id){
+        $this->vendasService->destroyItem($id);
 
+        return response()->json([
+            'status'=> true,
+            'message'=>'item eliminado com sucesso.'
+        ]);
+    }
     #[OA\Delete(
         path: '/api/v1/vendas/{id}',
         summary: 'Cancelar venda pendente',

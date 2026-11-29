@@ -110,16 +110,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/vendas', [VendasController::class, 'store'])->middleware('role:admin|gerente|caixa');
         Route::post('/vendas/{id}/concluir', [VendasController::class, 'concluir'])->middleware('role:admin|gerente|caixa');
         Route::put('/vendas/{id}', [VendasController::class, 'update'])->middleware('role:admin|gerente|caixa');
+        Route::put('/vendas/{id}/itens', [VendasController::class, 'itemUpdate'])->middleware('role:admin|gerente|caixa');
+        Route::delete('/Vendas/{id}/itens',[VendasController::class, 'itemdestroy'])->middleware('role:admin|gerente|caixa');
         Route::delete('/vendas/{id}', [VendasController::class, 'destroy'])->middleware('role:admin|gerente|caixa');
-
-        // Rotas de itens de venda.
-        Route::get('/venda-itens', [VendaItensController::class, 'index'])->middleware('role:admin|gerente|caixa');
-        Route::get('/venda-itens/{id}', [VendaItensController::class, 'show'])->middleware('role:admin|gerente|caixa');
-        Route::post('/venda-itens', [VendaItensController::class, 'store'])->middleware('role:admin|gerente|caixa');
-        Route::put('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
-        Route::patch('/venda-itens/{id}', [VendaItensController::class, 'update'])->middleware('role:admin|gerente|caixa');
-        Route::delete('/venda-itens/{id}', [VendaItensController::class, 'destroy'])
-            ->middleware(['role:admin|gerente|caixa', 'throttle:10,1']);
+        
 
         Route::get('/metodos-pagamento', [MetodoPagamentoController::class, 'index'])->middleware('role:admin|gerente|caixa');
         Route::post('/metodos-pagamento', [MetodoPagamentoController::class, 'store'])->middleware('role:admin');

@@ -11,6 +11,7 @@ class VendaRepository
         return vendas::orderByDesc('id')->get();
     }
 
+       
     public function findOne(int $id)
     {
         return vendas::findOrFail($id);

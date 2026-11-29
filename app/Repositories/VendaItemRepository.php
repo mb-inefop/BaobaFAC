@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\VendaItem;
 use Illuminate\Database\Eloquent\Collection;
+use App\Models\vendas;
 
 class VendaItemRepository
 {
@@ -12,6 +13,14 @@ class VendaItemRepository
         return VendaItem::orderByDesc('id')->get();
     }
 
+     public function getAllItemFromVenda(vendas $venda){
+            return vendaItem::where('venda_id', $venda->id)->get();
+        }
+
+        public function getVenda(int $id)
+        {
+            return vendas::where('id', $id)->first();
+        }
     public function findOne(int $id): VendaItem
     {
         return VendaItem::findOrFail($id);
@@ -31,7 +40,12 @@ class VendaItemRepository
             ->lockForUpdate()
             ->get();
     }
+    public function updateQuantidade(VendaItem $vendaItem, array $data)
+    {
+        $vendaItem->update($data);
+        return $vendaItem->refresh();
 
+    }    
     public function create(array $data): VendaItem
     {
         return VendaItem::create($data);
