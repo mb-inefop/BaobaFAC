@@ -210,6 +210,71 @@ class VendaPricingTest extends TestCase
         ]);
     }
 
+    public function test_sale_item_can_be_updated_without_resending_its_product(): void
+    {
+        $this->authenticateAsCashier();
+        $produto = $this->createProduct();
+        $venda = app(VendaServices::class)->create([
+            'itens' => [[
+                'produto_id' => $produto->id,
+                'quantidade' => 2,
+            ]],
+        ]);
+        $item = $venda->itens()->firstOrFail();
+
+        $this->putJson("/api/v1/vendas/{$venda->id}/itens", [
+            'item_id' => $item->id,
+            'quantidade' => 3,
+        ])->assertOk();
+
+        $this->assertDatabaseHas('venda_itens', [
+            'id' => $item->id,
+            'quantidade' => 3,
+            'subtotal' => '300.00',
+            'total' => '342.00',
+        ]);
+        $this->assertDatabaseHas('stocks', [
+            'produto_id' => $produto->id,
+            'quantidade_reservada' => 3,
+        ]);
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'subtotal' => '300.00',
+            'total' => '342.00',
+        ]);
+    }
+
+    public function test_removing_pending_sale_item_releases_stock_and_recalculates_sale_totals(): void
+    {
+        $this->authenticateAsCashier();
+        $produto = $this->createProduct();
+        $venda = app(VendaServices::class)->create([
+            'itens' => [[
+                'produto_id' => $produto->id,
+                'quantidade' => 2,
+            ]],
+        ]);
+        $item = $venda->itens()->firstOrFail();
+
+        $this->deleteJson("/api/v1/Vendas/{$item->id}/itens")
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        $this->assertDatabaseMissing('venda_itens', ['id' => $item->id]);
+        $this->assertDatabaseHas('stocks', [
+            'produto_id' => $produto->id,
+            'quantidade' => 20,
+            'quantidade_reservada' => 0,
+        ]);
+        $this->assertDatabaseHas('vendas', [
+            'id' => $venda->id,
+            'subtotal' => '0.00',
+            'desconto_total' => '0.00',
+            'total_iva' => '0.00',
+            'total' => '0.00',
+        ]);
+    }
+
     public function test_totals_failure_rolls_back_item_creation_and_sale_update(): void
     {
         $this->authenticateAsCashier();

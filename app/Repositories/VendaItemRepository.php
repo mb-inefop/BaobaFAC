@@ -41,12 +41,14 @@ class VendaItemRepository
             ->lockForUpdate()
             ->get();
     }
-    public function updateQuantidade(VendaItem $vendaItem, array $data)
-    {
-        $vendaItem->update($data);
-        return $vendaItem->refresh();
+   public function updateQuantidade(VendaItem $vendaItem, array $data)
+{
+    $vendaItem->update([
+        'quantidade' => $data['quantidade']
+    ]);
 
-    }    
+    return $vendaItem->refresh();
+} 
     public function create(array $data): VendaItem
     {
         return VendaItem::create($data);

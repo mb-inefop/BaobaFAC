@@ -94,24 +94,43 @@ class VendaServices
         return $this->vendaItemRepository->getAllItemFromVenda($venda);
     }
 
-    public function itemUpdate(int $id, array $data){
-        return DB::transaction(function () use($id, $data): VendaItem {
-             $venda = $this->vendaRepository->findOneForUpdate($id);
+    public function itemUpdate(int $id, array $data)
+    {
+        return DB::transaction(function () use ($id, $data): Collection {
+            $venda = $this->vendaRepository->findOneForUpdate($id);
 
             if ($venda->estado !== 'pendente') {
                 throw ValidationException::withMessages([
-                    'estado' => 'Só é possível alterar itens de uma venda pendente.'
+                    'estado' => 'Só é possível alterar itens de uma venda pendente.',
                 ]);
             }
-            foreach($data as $itens){
-            $vendaItem =$this->vendaItemRepository->findOne($itens['id']);   
-            $this->vendaItemRepository->updateQuantidade($vendaItem, $itens); 
 
+            $vendaItem = $this->vendaItemRepository->findOneForUpdate((int) $data['item_id']);
+
+            if ((int) $vendaItem->venda_id !== $venda->id) {
+                throw ValidationException::withMessages([
+                    'item_id' => 'O item não pertence a esta venda.',
+                ]);
             }
+
+            $quantidade = (int) ($data['quantidade'] ?? $vendaItem->quantidade);
+            $this->validarQuantidade($quantidade);
+            $produto = $this->produtoRepository->findOneForUpdate((int) $vendaItem->produto_id);
+            $this->validarProduto($produto);
+
+            $dadosItem = $this->calcularValoresItem(
+                $produto,
+                $quantidade,
+                $data['desconto'] ?? $vendaItem->desconto
+            );
+            $this->stockMovimentServices->changeReservations([
+                $produto->id => $quantidade - (int) $vendaItem->quantidade,
+            ]);
+            $this->vendaItemRepository->update($vendaItem, $dadosItem);
+            $this->recalcularTotaisDaVenda($venda);
+
             return $this->vendaItemRepository->getAllItemFromVenda($venda);
-
         });
-
     }
     public function update(int $id, array $data): vendas
     {
@@ -213,14 +232,26 @@ class VendaServices
     {
         return DB::transaction(function () use ($id): bool {
             $item = $this->vendaItemRepository->findOne($id);
-            $venda = $this->vendaItemRepository->getVenda($item->venda_id);
-            if($venda->estado != 'pendente'){
-                 throw ValidationException::withMessages([
-                'estado' => 'Apenas é possivel remover itens de venda com estado pendente.',
-            ]);
+            $venda = $this->vendaRepository->findOneForUpdate((int) $item->venda_id);
+
+            if ($venda->estado !== 'pendente') {
+                throw ValidationException::withMessages([
+                    'estado' => 'Apenas é possível remover itens de venda com estado pendente.',
+                ]);
             }
-            
-            return $this->vendaItemRepository->delete($item);
+
+            $item = $this->vendaItemRepository->findOneForUpdate($id);
+
+            if (! $this->vendaItemRepository->delete($item)) {
+                return false;
+            }
+
+            $this->stockMovimentServices->changeReservations([
+                $item->produto_id => -(int) $item->quantidade,
+            ]);
+            $this->recalcularTotaisDaVenda($venda);
+
+            return true;
         });
     }
 
