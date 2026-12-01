@@ -76,34 +76,7 @@ class FacturasController extends Controller
         ]);
     }
 
-    #[OA\Post(
-        path: '/api/v1/facturas',
-        summary: 'Emitir factura',
-        description: 'Emite uma factura apenas para uma venda concluída com o pagamento integral confirmado. A factura e os seus itens são criados numa única transacção.',
-        security: [['bearerAuth' => []]],
-        tags: ['Facturas'],
-        requestBody: new OA\RequestBody(
-            required: true,
-            content: new OA\JsonContent(ref: '#/components/schemas/FacturaEmitirRequest')
-        ),
-        responses: [
-            new OA\Response(
-                response: 201,
-                description: 'Factura emitida',
-                content: new OA\JsonContent(properties: [
-                    new OA\Property(property: 'status', type: 'boolean', example: true),
-                    new OA\Property(property: 'message', type: 'string', example: 'Factura emitida com sucesso.'),
-                    new OA\Property(property: 'factura', ref: '#/components/schemas/Factura'),
-                ])
-            ),
-            new OA\Response(response: 401, description: 'Não autenticado'),
-            new OA\Response(response: 403, description: 'Sem autorização'),
-            new OA\Response(response: 404, description: 'Venda ou empresa não encontrada'),
-            new OA\Response(response: 409, description: 'A venda já possui uma factura'),
-            new OA\Response(response: 422, description: 'Dados inválidos, venda sem pagamento integral confirmado, venda sem itens ou dados da empresa incompletos'),
-            new OA\Response(response: 500, description: 'Erro interno durante a emissão; a transacção é revertida'),
-        ]
-    )]
+  
     public function store(FacturaRequest $request): JsonResponse
     {
         $factura = $this->facturaServices->create((int) $request->validated('venda_id'));
