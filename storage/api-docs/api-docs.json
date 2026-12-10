@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost:8000",
+            "url": "http://zm5tmta9up4ew8ozrh8xqien.77.216.168.72.sslip.io",
             "description": "Servidor Local"
         }
     ],

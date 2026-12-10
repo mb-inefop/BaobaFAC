@@ -8,7 +8,7 @@ use OpenApi\Attributes as OA;
     description:"API para o sistema de Facturamento Electronico BaobaFac"
 )]
 #[OA\Server(
-    url:"http://localhost:8000",
+    url:"http://zm5tmta9up4ew8ozrh8xqien.77.216.168.72.sslip.io",
     description:"Servidor Local"
 )]
 #[OA\SecurityScheme(
