@@ -9,10 +9,11 @@ use OpenApi\Attributes as OA;
 )]
 #[OA\Server(
     url:"http://zm5tmta9up4ew8ozrh8xqien.77.216.168.72.sslip.io",
-    description:"Servidor Local"
+    description:"coolify Url"
 )]
 #[OA\SecurityScheme(
     securityScheme: 'bearerAuth',
+    
     type: 'http',
     scheme: 'bearer'
 )]
