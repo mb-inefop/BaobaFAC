@@ -327,7 +327,7 @@ return [
          * Constants which can be used in annotations
          */
         'constants' => [
-            'L5_SWAGGER_CONST_HOST' => env('L5_SWAGGER_CONST_HOST', 'http://my-default-host.com'),
+            'L5_SWAGGER_CONST_HOST' => env('L5_SWAGGER_CONST_HOST', 'http://zm5tmta9up4ew8ozrh8xqien.77.216.168.72.sslip.io/'),
         ],
     ],
 ];
